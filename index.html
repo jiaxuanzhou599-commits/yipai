@@ -6,7 +6,7 @@
 <title>一拍记账</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="一拍记账">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="theme-color" content="#9E2E21">
@@ -24,10 +24,20 @@
 html,body{overflow-x:hidden;max-width:100%}
 label.f input[type=date]{-webkit-appearance:none;appearance:none;min-height:46px;text-align:left}
 input::-webkit-date-and-time-value{text-align:left}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip;padding-bottom:84px}
+body{margin:0;padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif;overflow-x:clip;padding-bottom:84px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .num{font-family:"Libre Caslon Text",Georgia,serif;font-variant-numeric:tabular-nums}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:var(--bg);z-index:30}
+.bookbtn{background:none;border:0;color:#FFF8F2;font-size:17px;font-weight:600;padding:8px 0;min-height:44px;display:flex;align-items:center;gap:4px}
+.bookbtn i{font-style:normal;opacity:.8;font-size:13px}
+.bkpick{display:flex;gap:8px;overflow-x:auto;padding:12px 0 0;scrollbar-width:none}.bkpick::-webkit-scrollbar{display:none}
+.bkpick button{flex:none;border:1px solid var(--rule);background:none;border-radius:20px;padding:6px 14px;min-height:36px;font-size:14px;color:var(--ink)}
+.bkpick button[aria-pressed=true]{background:var(--tealbg);border-color:var(--tealbg);color:#FFF8F2}
+.bkrow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.bkrow .nm{flex:1;min-width:0;text-align:left;background:none;border:0;font-size:17px;min-height:44px;display:flex;align-items:center;gap:8px}
+.bkrow .nm b{color:var(--teal)}
+.bkrow .sm{border:1px solid var(--rule);background:none;border-radius:10px;min-height:36px;padding:0 12px;font-size:14px}
 header.hero{background:var(--tealbg);color:#FFF8F2;padding:18px 18px 22px}
 .wrap{max-width:720px;margin:0 auto}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -178,7 +188,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 <body>
 <div id="v-home" class="view on">
 <header class="hero"><div class="wrap">
- <div class="top"><h1>一拍记账</h1><div class="mon"><button id="mPrev" aria-label="上个月">‹</button><span id="mLabel"></span><button id="mNext" aria-label="下个月">›</button></div></div>
+ <div class="top"><button class="bookbtn" id="bookBtn"><span id="bookName">日常</span><i>▾</i></button><div class="mon"><button id="mPrev" aria-label="上个月">‹</button><span id="mLabel"></span><button id="mNext" aria-label="下个月">›</button></div></div>
  <div class="sub">本月支出</div>
  <div class="big num" id="hSpent">€0.00</div>
  <div class="sub" id="hBudget"></div>
@@ -201,6 +211,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 
 <div id="v-stats" class="view">
 <div class="wrap"><main>
+ <div class="bkpick" id="sBooks"></div>
  <div class="sthead"><h1>账单统计</h1>
   <div class="seg" id="sPer"><button data-p="week" aria-pressed="true">周</button><button data-p="month" aria-pressed="false">月</button></div></div>
  <div class="pnav"><button id="pPrev" aria-label="上一期">‹</button><b id="sTitle"></b><button id="pNext" aria-label="下一期">›</button></div>
@@ -226,7 +237,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 <div id="v-set" class="view">
 <div class="wrap"><main>
  <h2 style="margin-top:18px">设置</h2>
- <label class="f">每月预算（€）<input id="budget" type="number" inputmode="decimal" min="0" step="10"></label>
+ <label class="f"><span id="budgetLbl">每月预算（€）</span><input id="budget" type="number" inputmode="decimal" min="0" step="10"></label>
  <label class="f">DeepSeek 密钥<input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…"></label>
  <label class="f">同步密钥 <span id="syncTip"></span><input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
  <div class="btnrow"><button class="btn" id="copySetup">复制设置码</button><button class="btn" id="pasteSetup">粘贴设置码</button></div>
@@ -294,9 +305,10 @@ function merge(remote){
  entries=[...map.values()].filter(e=>!(dead[e.id]&&dead[e.id]>=itemT(e)));
  const cut=Date.now()-90*864e5;for(const k in dead)if(dead[k]<cut)delete dead[k];
  settings.dead=dead;
- if((remote.budgetMt||0)>(settings.budgetMt||0)){settings.budget=remote.budget;settings.budgetMt=remote.budgetMt;$('#budget').value=settings.budget||''}
+ if(Array.isArray(remote.books)&&(remote.booksMt||0)>(settings.booksMt||0)){settings.books=remote.books;settings.booksMt=remote.booksMt}
+ else if(!remote.books&&(remote.budgetMt||0)>(settings.budgetMt||0)){books()[0].budget=+remote.budget||0;settings.budgetMt=remote.budgetMt}
 }
-function payload(){return JSON.stringify({v:1,entries,dead:settings.dead||{},budget:settings.budget,budgetMt:settings.budgetMt||0})}
+function payload(){return JSON.stringify({v:1,entries,dead:settings.dead||{},books:books(),booksMt:settings.booksMt||0})}
 async function sync(){
  if(!settings.ghToken)return;if(syncing){syncAgain=true;return}syncing=true;setSync('同步中…');
  try{
@@ -314,10 +326,34 @@ async function sync(){
 }
 function setSync(t){const el=$('#syncTip');if(el)el.textContent=t}
 
+/* ---------- books ---------- */
+function books(){if(!Array.isArray(settings.books)||!settings.books.length)settings.books=[{id:'daily',name:'日常',budget:settings.budget!=null?+settings.budget:1000}];return settings.books}
+const bookOf=e=>e.book||'daily';
+function curBook(){const b=books();return b.find(x=>x.id===settings.curBook)||b[0]}
+const bookName=id=>{const b=books().find(x=>x.id===id);return b?b.name:'日常'};
+function saveBooks(){settings.booksMt=Date.now();saveLocal();syncSoon()}
+function bookSheet(){
+ const cb=curBook().id,cnt=id=>entries.filter(e=>bookOf(e)===id).length;
+ openSheet('<h3>账本</h3>'+books().map(b=>'<div class="bkrow"><button class="nm" data-pick="'+esc(b.id)+'">'+(b.id===cb?'<b>✓</b>':'<span style="width:1em"></span>')+esc(b.name)+' <small style="color:var(--mute)">'+cnt(b.id)+' 笔</small></button><button class="sm" data-ren="'+esc(b.id)+'">改名</button>'+(b.id==='daily'?'':'<button class="sm" data-del="'+esc(b.id)+'">删除</button>')+'</div>').join('')+
+ '<div class="addit" style="grid-template-columns:minmax(0,1fr) auto"><input id="bkNew" placeholder="新账本名字，如：旅行"><button class="btn" id="bkAdd">新建</button></div><div class="btnrow"><button class="btn pri" id="bkDone">完成</button></div>');
+ $('#bkDone').onclick=()=>closeSheet(false);
+ $('#bkAdd').onclick=()=>{const n=$('#bkNew').value.trim();if(!n)return $('#bkNew').focus();const id='b'+uid();books().push({id,name:n,budget:0});settings.curBook=id;saveBooks();render();bookSheet();toast('已新建「'+n+'」')};
+ $('#panel').onclick=ev=>{
+  const p=ev.target.closest('[data-pick]'),r=ev.target.closest('[data-ren]'),d=ev.target.closest('[data-del]');
+  if(p){settings.curBook=p.dataset.pick;saveLocal();closeSheet(false);goHomeView();render();return}
+  if(r){const b=books().find(x=>x.id===r.dataset.ren);const row=r.closest('.bkrow');row.innerHTML='<input class="nm" id="bkRen" value="'+esc(b.name)+'" style="border:1px solid var(--rule);border-radius:10px;padding:0 10px;background:var(--bg2)"><button class="sm" id="bkRenOk">保存</button>';$('#bkRen').focus();
+   $('#bkRenOk').onclick=()=>{const n=$('#bkRen').value.trim();if(n){b.name=n;saveBooks();render()}bookSheet()};return}
+  if(d){if(d.dataset.sure!=='1'){d.dataset.sure='1';d.textContent='确定？';d.style.color='var(--teal)';return}
+   const id=d.dataset.del,mv=entries.filter(e=>bookOf(e)===id);mv.forEach(e=>{e.book='daily';e.mt=Date.now()});
+   settings.books=books().filter(x=>x.id!==id);if(settings.curBook===id)settings.curBook='daily';if(statsBook===id)statsBook='all';saveBooks();render();bookSheet();toast(mv.length?'已删除，'+mv.length+' 笔账移到了「日常」':'已删除')}
+ };
+}
+function goHomeView(){const b=document.querySelector('nav.tabs button');if(b&&b.onclick)b.onclick()}
+
 /* ---------- render ---------- */
 const inMonth=e=>e.date&&e.date.slice(0,7)===cur.getFullYear()+'-'+pad(cur.getMonth()+1);
 function monthStats(){
- const m=entries.filter(inMonth),out=m.filter(e=>e.type!=='income'),inc=m.filter(e=>e.type==='income');
+ const cb=curBook().id,m=entries.filter(e=>inMonth(e)&&bookOf(e)===cb),out=m.filter(e=>e.type!=='income'),inc=m.filter(e=>e.type==='income');
  const spent=out.reduce((a,e)=>a+(+e.amount||0),0),earned=inc.reduce((a,e)=>a+(+e.amount||0),0);
  let need=0,want=0;
  out.forEach(e=>{if(e.items&&e.items.length){let s=0;e.items.forEach(it=>{const p=+it.price||0;s+=p;if(it.kind==='want')want+=p;else if(it.kind==='need')need+=p});const rest=(+e.amount||0)-s;if(rest>0.005){if(e.kind==='want')want+=rest;else if(e.kind==='need')need+=rest}}else if(e.kind==='want')want+=+e.amount||0;else if(e.kind==='need')need+=+e.amount||0});
@@ -330,7 +366,7 @@ function icoFor(e){
 function render(){
  const y=cur.getFullYear(),mo=cur.getMonth()+1;
  $('#mLabel').textContent=y+'年'+mo+'月';
- const s=monthStats(),b=+settings.budget||0;
+ const s=monthStats(),bk=curBook(),b=+bk.budget||0;$('#bookName').textContent=bk.name;$('#budgetLbl').textContent='「'+bk.name+'」每月预算（€）';if(document.activeElement!==$('#budget'))$('#budget').value=b||'';
  $('#hSpent').textContent=eur(s.spent);
  $('#hBudget').textContent=b?('预算 '+eur(b)+' · '+(b-s.spent>=0?'还剩 '+eur(b-s.spent):'超支 '+eur(s.spent-b))):'未设预算';
  $('#hBar').style.width=Math.min(100,b?s.spent/b*100:0)+'%';
@@ -365,7 +401,7 @@ function itemRows(items,editable){
  '<span class="num">'+eur(it.price)+' <button class="xdel" data-x="'+i+'" aria-label="删除这件">×</button></span></div>').join('');
 }
 function editor(e,isNew){
- draft=JSON.parse(JSON.stringify(e));
+ draft=JSON.parse(JSON.stringify(e));if(!draft.book)draft.book=isNew?curBook().id:'daily';
  const cats=draft.type==='income'?INCATS:CATS;
  const n=(draft.items||[]).length;
  openSheet(
@@ -376,6 +412,7 @@ function editor(e,isNew){
  '<label class="f">类型<select id="fType"><option value="expense"'+(draft.type!=='income'?' selected':'')+'>支出</option><option value="income"'+(draft.type==='income'?' selected':'')+'>收入</option></select></label></div>'+
  '<div class="grid2"><label class="f">分类<select id="fCat">'+cats.map(c=>'<option'+(c===draft.category?' selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
+  (books().length>1?'<label class="f">账本<select id="fBook">'+books().map(b=>'<option value="'+esc(b.id)+'"'+(b.id===draft.book?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label>':'')+
   '<label class="f">商家（可不填）<input id="fMer" value="'+esc(draft.merchant||'')+'"></label>'+
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
@@ -394,7 +431,7 @@ function editor(e,isNew){
  const orig=JSON.stringify(e);
  const collect=()=>{
   if($('#nName').value.trim())$('#nAdd').onclick();
-  draft.amount=Math.round((parseFloat($('#fAmt').value)||0)*100)/100;draft.category=$('#fCat').value;draft.date=$('#fDate').value||today();
+  draft.amount=Math.round((parseFloat($('#fAmt').value)||0)*100)/100;draft.category=$('#fCat').value;if($('#fBook'))draft.book=$('#fBook').value;draft.date=$('#fDate').value||today();
   draft.merchant=$('#fMer').value.trim();draft.note=$('#fNote').value.trim();
   const e2=draft;delete e2._img;(e2.items||[]).forEach(i=>delete i._loading);
   if(!e2.ts)e2.ts=Date.now();return e2};
@@ -520,7 +557,7 @@ $('#aManual').onclick=()=>editor({id:uid(),type:'expense',amount:'',category:'�
 /* ---------- stats ---------- */
 const PAL=['#9E2E21','#D49824','#4F6F80','#8A7E75','#C4643F','#3F6B5C','#B98A6A','#6E4A3F','#A9A19A','#7D8790'];
 const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let sp='week',anchor=new Date(),chMode='out',ctMode='out',pickIdx=-1,openCat='';
+let statsBook='cur',sp='week',anchor=new Date(),chMode='out',ctMode='out',pickIdx=-1,openCat='';
 function periodDays(off=0){
  const a=new Date(anchor.getFullYear(),anchor.getMonth(),anchor.getDate());
  if(sp==='week'){a.setDate(a.getDate()-((a.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>new Date(a.getFullYear(),a.getMonth(),a.getDate()+i))}
@@ -532,8 +569,10 @@ function sumBy(list){const o=list.filter(e=>!isIn(e)).reduce((a,e)=>a+amt(e),0),
 const money=v=>(v<0?'-':'')+eur(Math.abs(v));
 function renderStats(){
  const days=periodDays(),keys=days.map(keyOf),set=new Set(keys),tk=today();
- const list=entries.filter(e=>set.has(e.date));
- const prevSet=new Set(periodDays(-1).map(keyOf)),prev=entries.filter(e=>prevSet.has(e.date));
+ const sb=statsBook==='cur'?curBook().id:statsBook,inB=e=>sb==='all'||bookOf(e)===sb;
+ $('#sBooks').innerHTML=books().length>1?['all',...books().map(b=>b.id)].map(id=>'<button data-b="'+esc(id)+'" aria-pressed="'+(id===sb)+'">'+(id==='all'?'全部账本':esc(bookName(id)))+'</button>').join(''):'';
+ const list=entries.filter(e=>set.has(e.date)&&inB(e));
+ const prevSet=new Set(periodDays(-1).map(keyOf)),prev=entries.filter(e=>prevSet.has(e.date)&&inB(e));
  const f=days[0],l=days[days.length-1];
  $('#sTitle').textContent=sp==='week'?(f.getMonth()+1)+'月'+f.getDate()+'日 – '+(l.getMonth()+1)+'月'+l.getDate()+'日':f.getFullYear()+'年'+(f.getMonth()+1)+'月';
  const word=sp==='week'?'周':'月';
@@ -587,6 +626,7 @@ $('#pNext').onclick=()=>{sp==='week'?anchor.setDate(anchor.getDate()+7):anchor=n
 $('#chMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;chMode=b.dataset.m;segSet($('#chMode'),'m',chMode);renderStats()};
 $('#ctMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;ctMode=b.dataset.m;openCat='';segSet($('#ctMode'),'m',ctMode);renderStats()};
 $('#chart').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickIdx=+b.dataset.i;renderStats()};
+$('#sBooks').onclick=e=>{const b=e.target.closest('button');if(!b)return;statsBook=b.dataset.b;openCat='';renderStats()};
 $('#ctRows').onclick=e=>{const s=e.target.closest('.csub button');if(s){const x=entries.find(y=>y.id===s.dataset.id);if(x)editor(x,false);return}const r=e.target.closest('.crow');if(r){openCat=openCat===r.dataset.c?'':r.dataset.c;renderStats()}};
 
 /* ---------- nav ---------- */
@@ -597,7 +637,8 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
  window.scrollTo(0,0);
 });
-$('#budget').onchange=()=>{settings.budget=+$('#budget').value||0;putSettings(true);render()};
+$('#budget').onchange=()=>{curBook().budget=+$('#budget').value||0;saveBooks();render()};
+$('#bookBtn').onclick=bookSheet;
 function openSet(){const b=document.querySelector('nav.tabs button[data-v="set"]');if(b)b.onclick();setTimeout(()=>$('#apiKey').focus(),100)}
 $('#importBtn').onclick=()=>{
  openSheet('<h3>导入数据</h3><div class="btnrow" style="margin-top:4px"><button class="btn" id="impFile">选择文件（.json）</button></div><input type="file" id="impF" accept=".json,application/json,text/plain" hidden><label class="f">或者把复制的数据粘贴到这里<textarea id="impTxt" rows="5"></textarea></label><div class="btnrow"><button class="btn pri" id="impGo">导入</button></div>');
@@ -613,7 +654,7 @@ $('#exportBtn').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(entrie
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 /* ---------- boot ---------- */
-loadLocal();render();$('#budget').value=settings.budget||'';
+loadLocal();books();render();
 function setupCode(){return 'YP1:'+btoa(unescape(encodeURIComponent(JSON.stringify({k:settings.apiKey||'',g:settings.ghToken||''}))))}
 function applySetup(t){const m=String(t||'').match(/YP1:([A-Za-z0-9+\/=]+)/);if(!m)return false;let j;try{j=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch(e){return false}
  if(j.k)settings.apiKey=j.k;if(j.g){settings.ghToken=j.g;settings.gistId=''}saveLocal();$('#apiKey').value=settings.apiKey||'';$('#ghToken').value=settings.ghToken||'';toast('设置好了');if(settings.ghToken)sync();setupBanner();return true}
@@ -634,7 +675,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797367903';
+const APPV='1797368227';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
