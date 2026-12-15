@@ -38,7 +38,18 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 .bkrow .nm{flex:1;min-width:0;text-align:left;background:none;border:0;font-size:17px;min-height:44px;display:flex;align-items:center;gap:8px}
 .bkrow .nm b{color:var(--teal)}
 .bkrow .sm{border:1px solid var(--rule);background:none;border-radius:10px;min-height:36px;padding:0 12px;font-size:14px}
-header.hero{background:var(--tealbg);color:#FFF8F2;padding:18px 18px 22px}
+header.hero{position:relative;overflow:hidden;background:#0E0C0B;color:#FFF8F2;padding:18px 18px 22px}
+.skybg{position:absolute;inset:0;z-index:0;pointer-events:none}
+.hero .scrim{position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(180deg,rgba(10,8,7,.18) 0%,rgba(10,8,7,.05) 30%,rgba(10,8,7,.38) 62%,rgba(10,8,7,.62) 100%)}
+.hero>.wrap{position:relative;z-index:1;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.hero .tier,.hero .sp,.hero .buffs span,.hero .bookbtn{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.hp.shake{animation:hpShake .45s}
+@keyframes hpShake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.hfloat{position:absolute;right:18px;font:700 15px ui-monospace,Menlo,monospace;color:#FFD3A0;pointer-events:none;z-index:2;animation:hFloat 1.8s ease-out forwards;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.hfloat.up{color:#BFE3B0}
+@keyframes hFloat{0%{opacity:0;transform:translateY(8px)}15%{opacity:1}100%{opacity:0;transform:translateY(-38px)}}
+.clouds{display:flex;gap:4px}.clouds svg{width:24px;height:18px}
+@media (prefers-reduced-motion:reduce){.hp.shake,.hfloat{animation:none}}
 .wrap{max-width:720px;margin:0 auto}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .top h1{font-size:17px;margin:0;font-weight:600;letter-spacing:.02em}
@@ -205,7 +216,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 </head>
 <body>
 <div id="v-home" class="view on">
-<header class="hero"><div class="wrap">
+<header class="hero"><div class="skybg" id="skyBg"></div><div class="scrim"></div><div class="wrap">
  <div class="top"><button class="bookbtn" id="bookBtn"><span id="bookName">日常</span><i>▾</i></button><div class="mon"><button id="mPrev" aria-label="上个月">‹</button><span id="mLabel"></span><button id="mNext" aria-label="下个月">›</button></div></div>
  <div class="tier" id="hTier"></div>
  <div class="sub">本月支出</div>
@@ -271,6 +282,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="sky.js"></script>
 <script>
 {
 const CATS=['餐饮','超市','交通','购物','居住','娱乐','医疗','通讯','旅行','其他'];
@@ -388,11 +400,16 @@ function perEnd(e){if(!e.per)return null;const d=pdate(e.date);const m=/^m(\d+)$
 function perDays(e){const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
 function share(e,k){const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
 const perLabel=e=>{if(!e.per)return'';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':'分摊到下月同日';return'分摊 '+perDays(e)+' 天'};
-const MOON=f=>{const id='m'+Math.random().toString(36).slice(2,7);let sh='';
- if(f>=.75)sh='';else if(f>=.5)sh='<circle cx="5" cy="12" r="9" fill="#5C1A13" clip-path="url(#'+id+')"/>';else if(f>=.25)sh='<rect x="2" y="2" width="10" height="20" fill="#5C1A13" clip-path="url(#'+id+')"/>';else sh='<circle cx="16.5" cy="12" r="9" fill="#5C1A13" clip-path="url(#'+id+')"/>';
- return '<svg viewBox="0 0 24 24"><defs><clipPath id="'+id+'"><circle cx="12" cy="12" r="10"/></clipPath></defs><circle cx="12" cy="12" r="10" fill="#F0C064"/>'+(f<.25?'<circle cx="12" cy="12" r="10" fill="#5C1A13" clip-path="url(#'+id+')"/><circle cx="7.5" cy="12" r="9" fill="#F0C064" clip-path="url(#'+id+')"/><circle cx="10.5" cy="12" r="9" fill="#5C1A13" clip-path="url(#'+id+')"/>':sh)+'<circle cx="12" cy="12" r="10" fill="none" stroke="#3A1A10" stroke-width="1"/>'+(f>=.75?'<circle cx="9" cy="9" r="1.6" fill="#E3B04F"/><circle cx="14.5" cy="14" r="1.1" fill="#E3B04F"/>':'')+'</svg>'};
+const MOON=f=>{const k=Math.max(.08,Math.min(1,f));if(k>.97)return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F3DFA8"/></svg>';const rx=(10*Math.abs(2*k-1)).toFixed(2);
+ return '<svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 1 12 22A'+rx+' 10 0 0 '+(k>.5?1:0)+' 12 2Z" fill="#F3DFA8"/></svg>'};
 const TIERS=[[.75,'满月'],[.5,'盈凸'],[.25,'弦月'],[-1e9,'残月']];
-const DEB=['清心寡欲','蠢蠢欲动','心魔附体','走火入魔'];
+const STIERS=[[.75,'金乌'],[.5,'日中乌'],[.25,'赤乌'],[-1e9,'坠乌']];
+const DEB=['晴夜','薄云','云遮','蔽月'],DEBD=['晴空','薄云','多云','蔽日'];
+let SKY=null;try{SKY=liveSky(document.getElementById('skyBg'));SKY.style=1;SKY.mark=0;SKY.hor=.42;SKY.arc=.32;SKY.rb=.075;SKY.onPhase=()=>{try{render()}catch(e){}}}catch(e){console.error(e)}
+const isDayNow=()=>SKY&&SKY.isDay!=null?SKY.isDay:(h=>h>=8&&h<18)(new Date().getHours());
+const SUNI=f=>{const g=f>=.75?'#F6C44A':f>=.5?'#F3D58A':f>=.25?'#EE7A3C':'#B8321F',c=Math.max(.15,Math.min(1,f));return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="none" stroke="'+g+'" stroke-width="1" opacity=".55"/><circle cx="12" cy="12" r="7.5" fill="'+g+'"/><circle cx="12" cy="12" r="'+(1.2+4.8*c).toFixed(2)+'" fill="#FFF6DC" opacity=".9"/></svg>'};
+const CLOUDI=on=>'<svg viewBox="0 0 26 18"><path d="M7 16h13a5 5 0 0 0 .6-9.96A6.5 6.5 0 0 0 8.2 6.3 4.9 4.9 0 0 0 7 16z" fill="'+(on?'#E9E2DA':'rgba(255,255,255,.16)')+'"'+(on?'':' stroke="rgba(255,255,255,.35)" stroke-width="1"')+'/></svg>';
+let lastHP=null,lastKey='';
 const HEART='M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.3 5 6.7 5c2 0 3.6 1.1 5.3 3 1.7-1.9 3.3-3 5.3-3 3.4 0 5.5 3.4 4.2 6.7C19.5 16.4 12 21 12 21z';
 const GI={heart:'<svg class="gi" viewBox="0 0 24 24"><path d="'+HEART+'" fill="#FFF8F2"/></svg>',
  bolt:'<svg viewBox="0 0 24 24" style="width:26px;height:26px;flex:none"><path d="M13.5 2 4.5 13.5h6.5L10 22l9.5-12H13z" fill="#F0C064" stroke="#3A1A10" stroke-width="1" stroke-linejoin="round"/></svg>',
@@ -418,35 +435,46 @@ function game(s,B){
  const lastHit=isCur&&recent?share(recent,tk):0,seg=B/12;
  let cells='';for(let i=0;i<12;i++){const lo=i*seg,c=v=>Math.max(0,Math.min(1,(v-lo)/seg));const f=c(free),r=c(hp)-f,g=c(hp+lastHit)-c(hp);
   cells+='<i><b style="width:'+f*100+'%"></b><s style="left:'+f*100+'%;width:'+r*100+'%"></s><u style="left:'+(f+r)*100+'%;width:'+g*100+'%"></u></i>'}
- const T=TIERS.find(x=>p>=x[0]);
- $('#hTier').innerHTML=MOON(Math.max(0,p))+'<span>'+T[1]+'</span>';
- let h='<div class="hrow"><span class="mono">'+GI.heart+'HP '+Math.round(Math.max(0,hp))+'/'+Math.round(B)+(lastHit>0?' <span style="color:#FFD3A0">−'+lastHit.toFixed(2)+'</span>':'')+'</span><span>'+(hp<0?'超支 '+eur(-hp):'还剩 '+eur(hp))+'</span></div>'+
-  '<div class="hp'+(hp<0?' dead':'')+'">'+cells+'</div>'+
-  (reserved>0.005?'<div class="hrow" style="opacity:.85;font-size:12px"><span>斜纹 = 已预扣的持续伤害 '+eur(reserved)+'</span></div>':'');
+ const D=isDayNow(),W_HP=D?'日光':'月华',W_ST=D?'今日晴光':'今夜月光';if(SKY)SKY.f=Math.max(0,Math.min(1,p));
+ const T=(D?STIERS:TIERS).find(x=>p>=x[0]);
+ $('#hTier').innerHTML=(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p)))+'<span>'+T[1]+'</span>';
+ let h='<div class="hrow"><span class="mono">'+(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p))).replace('<svg','<svg class="gi"')+W_HP+' '+Math.round(Math.max(0,hp))+'/'+Math.round(B)+(lastHit>0?' <span style="color:#FFD3A0">−'+lastHit.toFixed(2)+'</span>':'')+'</span><span>'+(hp<0?'超支 '+eur(-hp):'还剩 '+eur(hp))+'</span></div>'+
+  '<div id="hpBar" class="hp'+(hp<0?' dead':'')+'">'+cells+'</div>'+
+  (reserved>0.005?'<div class="hrow" style="opacity:.85;font-size:12px"><span>斜纹 = '+(D?'每天预支':'月相预支')+'的部分 '+eur(reserved)+'</span></div>':'');
  // stamina (only current month)
  if(isCur){const left=nd-(+tk.slice(8))+1;
   mine.forEach(e=>{if(e.date<tk)keys.forEach(k=>{if(k>=tk)precommit+=Math.max(0,share(e,k))})});
   const A=B-consumedBefore-precommit,allow=A/left;
   usedToday=mine.filter(e=>e.date===tk).reduce((a,e)=>a+share(e,tk),0);
   const rest=allow-usedToday,over=rest<0,tom=left>1?free/(left-1):0;
-  h+='<div class="sp">'+GI.bolt+'<div class="mid"><div class="hrow"><b>今日体力</b><span>'+(hp<0?'<span class="debuff">HP 归零</span>':over?'<span class="debuff">体力透支</span>':'还能花')+'</span></div>'+
+  h+='<div class="sp">'+GI.bolt+'<div class="mid"><div class="hrow"><b>'+W_ST+'</b><span>'+(hp<0?'<span class="debuff">'+W_HP+'耗尽</span>':over?'<span class="debuff">'+(D?'日珥喷发':'夜色太深')+'</span>':'还能花')+'</span></div>'+
    '<div class="bar2"><i style="width:'+Math.max(0,Math.min(1,allow>0?rest/allow:0))*100+'%;background:#FFF8F2"></i>'+(over?'<i style="width:100%;background:#FF8A4C"></i>':'')+'</div>'+
-   '<div class="hrow" style="margin-top:3px;opacity:.85;font-size:12px"><span>'+(allow>0?'今天额度 '+eur(allow)+' · 已花 '+eur(Math.max(0,usedToday)):'本月没有体力了')+'</span><span>'+(left>1&&allow>0?'明天 '+eur(Math.max(0,tom)):'')+'</span></div></div>'+
+   '<div class="hrow" style="margin-top:3px;opacity:.85;font-size:12px"><span>'+(allow>0?'今天额度 '+eur(allow)+' · 已花 '+eur(Math.max(0,usedToday)):'本月'+W_HP+'用完了')+'</span><span>'+(left>1&&allow>0?'明天 '+eur(Math.max(0,tom)):'')+'</span></div></div>'+
    '<span class="v">'+(over?'−'+eur(-rest):eur(rest))+'</span></div>'}
  // demon
- const tg=s.need+s.want,r=tg?s.want/tg:0,lv=tg?Math.min(3,Math.floor(r*4)):0,lit=tg?lv+1:0;
- h+='<div class="demon"><span class="mono">心魔值 <span class="flames">'+[0,1,2,3].map(i=>GI.flame(i<lit,i>=2)).join('')+'</span></span>'+(tg?'<span class="debuff">'+DEB[lv]+'</span>':'<span style="font-size:12px;opacity:.8">还没有标记必需/欲望</span>')+'</div>'+
-  '<div class="buffs"><span>'+GI.bowl+'口粮 '+eur(s.need)+'</span><span>'+GI.demon+'欲望 '+eur(s.want)+'</span>'+(tg?'<span>心魔 '+Math.round(r*100)+'%</span>':'')+'</div>';
+ const tg=s.need+s.want,r=tg?s.want/tg:0,lv=tg?Math.min(3,Math.floor(r*4)):0,lit=tg?lv+1:0;if(SKY)SKY.lvl=lv;
+ h+='<div class="demon"><span class="mono">云翳 <span class="clouds">'+[0,1,2,3].map(i=>CLOUDI(i<lit)).join('')+'</span></span>'+(tg?'<span class="debuff">'+(D?DEBD:DEB)[lv]+'</span>':'<span style="font-size:12px;opacity:.8">还没有标记必需/欲望</span>')+'</div>'+
+  '<div class="buffs"><span>'+GI.bowl+'必需 '+eur(s.need)+'</span><span>'+GI.demon+'欲望 '+eur(s.want)+'</span>'+(tg?'<span>欲望占 '+Math.round(r*100)+'%</span>':'')+'</div>';
  const le=mine.filter(e=>e.date.slice(0,7)===keys[0].slice(0,7)).sort((a,b)=>(b.date+String(b.ts||0)).localeCompare(a.date+String(a.ts||0)))[0];
- if(le)h+='<div class="clog">'+(le.type==='income'?GI.heal+esc(titleOf(le))+' 回复 '+(+le.amount).toFixed(2)+' 点生命':le.per?GI.burst+esc(titleOf(le))+' 持续伤害 '+eur(le.amount/perDays(le))+'/天 · '+perDays(le)+' 天':(hp<0?GI.skull:GI.burst)+esc(titleOf(le))+' 造成 '+(+le.amount).toFixed(2)+' 点伤害')+'</div>';
+ if(le)h+='<div class="clog">'+(le.type==='income'?GI.heal+esc(titleOf(le))+' 回'+W_HP+' '+eur(+le.amount):le.per?GI.burst+esc(titleOf(le))+' '+(D?'每天预支 ':'月相预支 ')+eur(le.amount/perDays(le))+'/天 · '+perDays(le)+' 天':(hp<0?GI.skull:GI.burst)+esc(titleOf(le))+(D?' 耗去 ':' 吞去 ')+eur(+le.amount)+' '+W_HP)+'</div>';
  $('#hGame').innerHTML=h;
+ const key=keys[0].slice(0,7)+'|'+cb;
+ if(key===lastKey&&lastHP!=null&&Math.abs(hp-lastHP)>.005){const d=hp-lastHP,hero=document.querySelector('header.hero'),bar=$('#hpBar');
+  if(d<0&&bar){bar.classList.remove('shake');void bar.offsetWidth;bar.classList.add('shake')}
+  if(hero&&bar){const f=document.createElement('div');f.className='hfloat'+(d>0?' up':'');f.textContent=(d<0?'−'+eur(-d)+(D?' 日光渐弱':' 被吞去'):'+'+eur(d)+(D?' 回日光':' 回月光'));
+   f.style.top=(bar.getBoundingClientRect().top-hero.getBoundingClientRect().top-24)+'px';hero.appendChild(f);setTimeout(()=>f.remove(),1900)}}
+ lastHP=hp;lastKey=key;
 }
+let cuRaf=0,cuVal=null;
+function countUp(el,to){if(cuVal==null||matchMedia('(prefers-reduced-motion:reduce)').matches){cuVal=to;el.textContent=eur(to);return}
+ const from=cuVal,t0=performance.now();cuVal=to;cancelAnimationFrame(cuRaf);if(Math.abs(to-from)<.005){el.textContent=eur(to);return}
+ const st=n=>{const k=Math.min(1,(n-t0)/800),e=1-Math.pow(1-k,3);el.textContent=eur(from+(to-from)*e);if(k<1)cuRaf=requestAnimationFrame(st)};cuRaf=requestAnimationFrame(st)}
 function render(){
  const y=cur.getFullYear(),mo=cur.getMonth()+1;
  $('#mLabel').textContent=y+'年'+mo+'月';
  const s=monthStats(),bk=curBook(),b=+bk.budget||0;$('#bookName').textContent=bk.name;$('#budgetLbl').textContent='「'+bk.name+'」每月预算（€）';if(document.activeElement!==$('#budget'))$('#budget').value=b||'';
- $('#hSpent').textContent=eur(s.spent);
- if(b)game(s,b);else{$('#hTier').innerHTML='';$('#hGame').innerHTML='<div class="sub">在「设置」里填上预算，就会出现生命值和今日体力。</div>'}
+ countUp($('#hSpent'),s.spent);
+ if(b)game(s,b);else{$('#hTier').innerHTML='';if(SKY){SKY.f=1;SKY.lvl=0}lastHP=null;$('#hGame').innerHTML='<div class="sub">在「设置」里填上预算，就会出现日光/月华和今日额度。</div>'}
 
  // list
  const days={};s.m.slice().sort((a,b)=>(b.date+b.ts)>(a.date+a.ts)?1:-1).forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
@@ -753,7 +781,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797369385';
+const APPV='1797375909';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
