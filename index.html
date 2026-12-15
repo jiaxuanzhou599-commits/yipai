@@ -600,12 +600,14 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
 $('#budget').onchange=()=>{settings.budget=+$('#budget').value||0;putSettings(true);render()};
 function openSet(){const b=document.querySelector('nav.tabs button[data-v="set"]');if(b)b.onclick();setTimeout(()=>$('#apiKey').focus(),100)}
 $('#importBtn').onclick=()=>{
- openSheet('<h3>导入数据</h3><label class="f">把复制的数据粘贴到这里<textarea id="impTxt" rows="6"></textarea></label><div class="btnrow"><button class="btn pri" id="impGo">导入</button></div>');
+ openSheet('<h3>导入数据</h3><div class="btnrow" style="margin-top:4px"><button class="btn" id="impFile">选择文件（.json）</button></div><input type="file" id="impF" accept=".json,application/json,text/plain" hidden><label class="f">或者把复制的数据粘贴到这里<textarea id="impTxt" rows="5"></textarea></label><div class="btnrow"><button class="btn pri" id="impGo">导入</button></div>');
+ $('#impFile').onclick=()=>$('#impF').click();
+ $('#impF').onchange=async()=>{const f=$('#impF').files[0];if(!f)return;$('#impTxt').value=await f.text();$('#impGo').onclick()};
  $('#impGo').onclick=()=>{let arr;try{arr=JSON.parse($('#impTxt').value.trim())}catch(e){return toast('格式不对，请重新复制')}
   if(!Array.isArray(arr))return toast('格式不对，请重新复制');
-  const have=new Set(entries.map(e=>e.id));let n=0;
-  arr.forEach(e=>{if(e&&e.id&&e.id!=='_settings'&&!have.has(e.id)&&e.date){e.mt=Date.now();entries.push(e);n++}});
-  saveLocal();syncSoon();closeSheet(false);render();toast('导入了 '+n+' 笔')};
+  const have=new Set(entries.map(e=>e.id)),same=new Set(entries.map(e=>e.date+'|'+(+e.amount).toFixed(2)));let n=0,d=0;
+  arr.forEach(e=>{if(!e||!e.id||e.id==='_settings'||!e.date)return;const k=e.date+'|'+(+e.amount).toFixed(2);if(have.has(e.id)||same.has(k)){d++;return}e.mt=Date.now();entries.push(e);have.add(e.id);same.add(k);n++});
+  saveLocal();syncSoon();closeSheet(false);render();toast('导入了 '+n+' 笔'+(d?'，跳过重复 '+d+' 笔':''))};
 };
 $('#exportBtn').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(entries,null,1)).then(()=>toast('已复制')).catch(()=>toast('复制失败'))};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
@@ -632,7 +634,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797367659';
+const APPV='1797367903';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
