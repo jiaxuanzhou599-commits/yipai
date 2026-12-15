@@ -49,6 +49,24 @@ header.hero{background:var(--tealbg);color:#FFF8F2;padding:18px 18px 22px}
 .sub{opacity:.85;font-size:14px}
 .bar{height:8px;background:rgba(255,255,255,.22);border-radius:8px;overflow:hidden;margin-top:14px}
 .bar i{display:block;height:100%;background:#FFF8F2;border-radius:8px}
+.tier{display:inline-flex;align-items:center;gap:6px;background:rgba(0,0,0,.22);border-radius:20px;padding:3px 12px 3px 4px;font-size:13px;margin:2px 0 8px}.tier svg{width:28px;height:28px}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.03em;display:inline-flex;align-items:center;gap:4px}
+.gi{width:16px;height:16px;flex:none}
+.hp{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:5px 0 2px}
+.hp.dead{outline:2px solid #FFD3A0;outline-offset:2px;border-radius:4px}
+.hp i{height:16px;border-radius:3px;background:rgba(0,0,0,.3);position:relative;overflow:hidden}
+.hp i b,.hp i u,.hp i s{position:absolute;top:0;bottom:0}
+.hp i b{left:0;background:#FFF8F2}.hp i u{background:#F0A090}
+.hp i s{background:repeating-linear-gradient(-45deg,rgba(255,248,242,.55) 0 3px,rgba(255,248,242,.15) 3px 6px)}
+.sp{display:flex;align-items:center;gap:10px;margin-top:12px;background:rgba(0,0,0,.2);border-radius:14px;padding:9px 12px}
+.sp .mid{flex:1;min-width:0}.sp .v{font:600 20px Georgia,serif;white-space:nowrap}
+.sp .bar2{height:8px;border-radius:4px;background:rgba(0,0,0,.3);overflow:hidden;margin-top:4px;display:flex}
+.debuff{display:inline-block;border:1.5px solid #F0C064;color:#F0C064;border-radius:6px;padding:0 7px;font-size:12px;font-weight:800;white-space:nowrap}
+.demon{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.flames{display:flex;gap:4px}.flames svg{width:20px;height:24px}
+.buffs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.buffs span{background:rgba(0,0,0,.22);border-radius:8px;padding:2px 8px;font-size:12px;display:inline-flex;align-items:center;gap:4px}
+.clog{margin-top:10px;font-size:12px;opacity:.88;font-family:ui-monospace,Menlo,monospace;display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .split{display:flex;height:8px;border-radius:8px;overflow:hidden;margin-top:6px;background:rgba(255,255,255,.22)}
 .split i{display:block;height:100%}
 .legend{display:flex;gap:14px;font-size:13px;margin-top:6px;opacity:.95;flex-wrap:wrap}
@@ -189,12 +207,10 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 <div id="v-home" class="view on">
 <header class="hero"><div class="wrap">
  <div class="top"><button class="bookbtn" id="bookBtn"><span id="bookName">日常</span><i>▾</i></button><div class="mon"><button id="mPrev" aria-label="上个月">‹</button><span id="mLabel"></span><button id="mNext" aria-label="下个月">›</button></div></div>
+ <div class="tier" id="hTier"></div>
  <div class="sub">本月支出</div>
  <div class="big num" id="hSpent">€0.00</div>
- <div class="sub" id="hBudget"></div>
- <div class="bar"><i id="hBar" style="width:0"></i></div>
- <div class="split" id="hSplit"></div>
- <div class="legend" id="hLegend"></div>
+ <div id="hGame"></div>
 </div></header>
 <div class="wrap">
  <div class="actions">
@@ -363,16 +379,75 @@ function titleOf(e){const it=e.items||[],n=it.length;if(e.source==='photo'&&e.me
 function icoFor(e){
  return '<span class="ico">'+esc((e.category||'其')[0])+'</span>';
 }
+/* ---------- game hero ---------- */
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pdate=k=>new Date(k+'T12:00');
+function perEnd(e){if(!e.per)return null;const d=pdate(e.date);const m=/^m(\d+)$/.exec(e.per),dd=/^d(\d+)$/.exec(e.per);
+ if(m){const t=new Date(d.getFullYear(),d.getMonth()+ +m[1],1,12);t.setDate(Math.min(d.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return t}
+ if(dd){const t=new Date(d);t.setDate(t.getDate()+ +dd[1]);return t}return null}
+function perDays(e){const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
+function share(e,k){const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
+const perLabel=e=>{if(!e.per)return'';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':'分摊到下月同日';return'分摊 '+perDays(e)+' 天'};
+const MOON=f=>{const id='m'+Math.random().toString(36).slice(2,7);let sh='';
+ if(f>=.75)sh='';else if(f>=.5)sh='<circle cx="5" cy="12" r="9" fill="#5C1A13" clip-path="url(#'+id+')"/>';else if(f>=.25)sh='<rect x="2" y="2" width="10" height="20" fill="#5C1A13" clip-path="url(#'+id+')"/>';else sh='<circle cx="16.5" cy="12" r="9" fill="#5C1A13" clip-path="url(#'+id+')"/>';
+ return '<svg viewBox="0 0 24 24"><defs><clipPath id="'+id+'"><circle cx="12" cy="12" r="10"/></clipPath></defs><circle cx="12" cy="12" r="10" fill="#F0C064"/>'+(f<.25?'<circle cx="12" cy="12" r="10" fill="#5C1A13" clip-path="url(#'+id+')"/><circle cx="7.5" cy="12" r="9" fill="#F0C064" clip-path="url(#'+id+')"/><circle cx="10.5" cy="12" r="9" fill="#5C1A13" clip-path="url(#'+id+')"/>':sh)+'<circle cx="12" cy="12" r="10" fill="none" stroke="#3A1A10" stroke-width="1"/>'+(f>=.75?'<circle cx="9" cy="9" r="1.6" fill="#E3B04F"/><circle cx="14.5" cy="14" r="1.1" fill="#E3B04F"/>':'')+'</svg>'};
+const TIERS=[[.75,'满月'],[.5,'盈凸'],[.25,'弦月'],[-1e9,'残月']];
+const DEB=['清心寡欲','蠢蠢欲动','心魔附体','走火入魔'];
+const HEART='M12 21s-7.5-4.6-9.5-9.3C1.2 8.4 3.3 5 6.7 5c2 0 3.6 1.1 5.3 3 1.7-1.9 3.3-3 5.3-3 3.4 0 5.5 3.4 4.2 6.7C19.5 16.4 12 21 12 21z';
+const GI={heart:'<svg class="gi" viewBox="0 0 24 24"><path d="'+HEART+'" fill="#FFF8F2"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" style="width:26px;height:26px;flex:none"><path d="M13.5 2 4.5 13.5h6.5L10 22l9.5-12H13z" fill="#F0C064" stroke="#3A1A10" stroke-width="1" stroke-linejoin="round"/></svg>',
+ flame:(on,hot)=>'<svg viewBox="0 0 22 26"><path d="M11 1C13 7 19 9 19 16a8 8 0 0 1-16 0c0-4 2-6 4-8 0 3 1 5 3 5-1-4 0-8 1-12z" fill="'+(on?(hot?'#FF8A4C':'#F0C064'):'rgba(0,0,0,.3)')+'"/>'+(on?'<path d="M11 13c1 3 4 3 4 7a4 4 0 0 1-8 0c0-2 2-3 4-7z" fill="#FFF3C4"/>':'')+'</svg>',
+ bowl:'<svg class="gi" viewBox="0 0 24 24"><path d="M6.5 11a5.5 3.6 0 0 1 11 0z" fill="#FFF8F2"/><path d="M3 11h18a9 8 0 0 1-18 0z" fill="#E6D3C0"/><path d="M9 3.5c-1 1.2 1 2 0 3.3M13 3c-1 1.2 1 2 0 3.3" stroke="#FFF8F2" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>',
+ demon:'<svg class="gi" viewBox="0 0 24 24"><path d="M5 3.5 7.6 9M19 3.5 16.4 9" stroke="#F0C064" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="14" r="7.5" fill="#F0C064"/><path d="M8.3 12.4l2.4 1.2M15.7 12.4l-2.4 1.2" stroke="#3A1A10" stroke-width="1.6" stroke-linecap="round"/><path d="M9 17.2q3 2 6 0" stroke="#3A1A10" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>',
+ burst:'<svg class="gi" viewBox="0 0 24 24"><path d="M12 1.5l2 6 5.5-3-2.6 5.6 6 1.9-6 1.9 2.6 5.6-5.5-3-2 6-2-6-5.5 3 2.6-5.6-6-1.9 6-1.9L4.5 4.5l5.5 3z" fill="#FFD3A0"/></svg>',
+ skull:'<svg class="gi" viewBox="0 0 24 24"><path d="M12 3a8 8 0 0 0-5 14.3V20h10v-2.7A8 8 0 0 0 12 3z" fill="#FFF8F2"/><circle cx="9" cy="11.5" r="2" fill="#3A1A10"/><circle cx="15" cy="11.5" r="2" fill="#3A1A10"/></svg>',
+ heal:'<svg class="gi" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#BFE3B0"/></svg>'};
+function game(s,B){
+ const y=cur.getFullYear(),mo=cur.getMonth(),nd=new Date(y,mo+1,0).getDate(),tk=today();
+ const keys=[];for(let d=1;d<=nd;d++)keys.push(y+'-'+pad(mo+1)+'-'+pad(d));
+ const cb=curBook().id,mine=entries.filter(e=>bookOf(e)===cb);
+ const isCur=tk.slice(0,7)===keys[0].slice(0,7),past=tk>keys[nd-1];
+ const nowK=isCur?tk:past?keys[nd-1]:'';
+ const dayTot=k=>mine.reduce((a,e)=>a+share(e,k),0);
+ let consumed=0,consumedBefore=0,reserved=0,precommit=0,usedToday=0;
+ keys.forEach(k=>{if(nowK&&k<=nowK){const v=dayTot(k);consumed+=v;if(k<nowK)consumedBefore+=v}
+  else mine.forEach(e=>{if(e.date<=(nowK||'0'))reserved+=Math.max(0,share(e,k))})});
+ const hp=B-consumed,free=hp-reserved,p=hp/B;
+ // HP bar
+ const recent=mine.filter(e=>e.date===tk&&e.type!=='income').sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
+ const lastHit=isCur&&recent?share(recent,tk):0,seg=B/12;
+ let cells='';for(let i=0;i<12;i++){const lo=i*seg,c=v=>Math.max(0,Math.min(1,(v-lo)/seg));const f=c(free),r=c(hp)-f,g=c(hp+lastHit)-c(hp);
+  cells+='<i><b style="width:'+f*100+'%"></b><s style="left:'+f*100+'%;width:'+r*100+'%"></s><u style="left:'+(f+r)*100+'%;width:'+g*100+'%"></u></i>'}
+ const T=TIERS.find(x=>p>=x[0]);
+ $('#hTier').innerHTML=MOON(Math.max(0,p))+'<span>'+T[1]+'</span>';
+ let h='<div class="hrow"><span class="mono">'+GI.heart+'HP '+Math.round(Math.max(0,hp))+'/'+Math.round(B)+(lastHit>0?' <span style="color:#FFD3A0">−'+lastHit.toFixed(2)+'</span>':'')+'</span><span>'+(hp<0?'超支 '+eur(-hp):'还剩 '+eur(hp))+'</span></div>'+
+  '<div class="hp'+(hp<0?' dead':'')+'">'+cells+'</div>'+
+  (reserved>0.005?'<div class="hrow" style="opacity:.85;font-size:12px"><span>斜纹 = 已预扣的持续伤害 '+eur(reserved)+'</span></div>':'');
+ // stamina (only current month)
+ if(isCur){const left=nd-(+tk.slice(8))+1;
+  mine.forEach(e=>{if(e.date<tk)keys.forEach(k=>{if(k>=tk)precommit+=Math.max(0,share(e,k))})});
+  const A=B-consumedBefore-precommit,allow=A/left;
+  usedToday=mine.filter(e=>e.date===tk).reduce((a,e)=>a+share(e,tk),0);
+  const rest=allow-usedToday,over=rest<0,tom=left>1?free/(left-1):0;
+  h+='<div class="sp">'+GI.bolt+'<div class="mid"><div class="hrow"><b>今日体力</b><span>'+(hp<0?'<span class="debuff">HP 归零</span>':over?'<span class="debuff">体力透支</span>':'还能花')+'</span></div>'+
+   '<div class="bar2"><i style="width:'+Math.max(0,Math.min(1,allow>0?rest/allow:0))*100+'%;background:#FFF8F2"></i>'+(over?'<i style="width:100%;background:#FF8A4C"></i>':'')+'</div>'+
+   '<div class="hrow" style="margin-top:3px;opacity:.85;font-size:12px"><span>'+(allow>0?'今天额度 '+eur(allow)+' · 已花 '+eur(Math.max(0,usedToday)):'本月没有体力了')+'</span><span>'+(left>1&&allow>0?'明天 '+eur(Math.max(0,tom)):'')+'</span></div></div>'+
+   '<span class="v">'+(over?'−'+eur(-rest):eur(rest))+'</span></div>'}
+ // demon
+ const tg=s.need+s.want,r=tg?s.want/tg:0,lv=tg?Math.min(3,Math.floor(r*4)):0,lit=tg?lv+1:0;
+ h+='<div class="demon"><span class="mono">心魔值 <span class="flames">'+[0,1,2,3].map(i=>GI.flame(i<lit,i>=2)).join('')+'</span></span>'+(tg?'<span class="debuff">'+DEB[lv]+'</span>':'<span style="font-size:12px;opacity:.8">还没有标记必需/欲望</span>')+'</div>'+
+  '<div class="buffs"><span>'+GI.bowl+'口粮 '+eur(s.need)+'</span><span>'+GI.demon+'欲望 '+eur(s.want)+'</span>'+(tg?'<span>心魔 '+Math.round(r*100)+'%</span>':'')+'</div>';
+ const le=mine.filter(e=>e.date.slice(0,7)===keys[0].slice(0,7)).sort((a,b)=>(b.date+String(b.ts||0)).localeCompare(a.date+String(a.ts||0)))[0];
+ if(le)h+='<div class="clog">'+(le.type==='income'?GI.heal+esc(titleOf(le))+' 回复 '+(+le.amount).toFixed(2)+' 点生命':le.per?GI.burst+esc(titleOf(le))+' 持续伤害 '+eur(le.amount/perDays(le))+'/天 · '+perDays(le)+' 天':(hp<0?GI.skull:GI.burst)+esc(titleOf(le))+' 造成 '+(+le.amount).toFixed(2)+' 点伤害')+'</div>';
+ $('#hGame').innerHTML=h;
+}
 function render(){
  const y=cur.getFullYear(),mo=cur.getMonth()+1;
  $('#mLabel').textContent=y+'年'+mo+'月';
  const s=monthStats(),bk=curBook(),b=+bk.budget||0;$('#bookName').textContent=bk.name;$('#budgetLbl').textContent='「'+bk.name+'」每月预算（€）';if(document.activeElement!==$('#budget'))$('#budget').value=b||'';
  $('#hSpent').textContent=eur(s.spent);
- $('#hBudget').textContent=b?('预算 '+eur(b)+' · '+(b-s.spent>=0?'还剩 '+eur(b-s.spent):'超支 '+eur(s.spent-b))):'未设预算';
- $('#hBar').style.width=Math.min(100,b?s.spent/b*100:0)+'%';
- const t=s.need+s.want;
- $('#hSplit').innerHTML=t?'<i style="width:'+(s.need/t*100)+'%;background:#E6D3C0"></i><i style="width:'+(s.want/t*100)+'%;background:#F0C064"></i>':'';
- $('#hLegend').innerHTML=t?'<span><span class="dot" style="background:#E6D3C0"></span>必需品 '+eur(s.need)+'</span><span><span class="dot" style="background:#F0C064"></span>欲望消费 '+eur(s.want)+'</span>':'';
+ if(b)game(s,b);else{$('#hTier').innerHTML='';$('#hGame').innerHTML='<div class="sub">在「设置」里填上预算，就会出现生命值和今日体力。</div>'}
+
  // list
  const days={};s.m.slice().sort((a,b)=>(b.date+b.ts)>(a.date+a.ts)?1:-1).forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
  const keys=Object.keys(days);
@@ -382,7 +457,7 @@ function render(){
   return '<section class="day"><h2><span>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+'周'+'日一二三四五六'[dt.getDay()]+'</span><span class="num">支出 '+eur(out)+'</span></h2>'+
   days[d].map(e=>{const n=(e.items||[]).length;
    const strip=n?'<small class="strip">'+esc(e.items.slice(0,6).map(i=>i.zh||i.name).join('、'))+(n>6?' 等':'')+'</small>':'';
-   const ttl=titleOf(e),sub=[e.category,e.merchant&&e.merchant!==ttl?e.merchant:'',n>1?n+' 件商品':''].filter(Boolean).join(' · ');
+   const ttl=titleOf(e),sub=[e.category,perLabel(e),e.merchant&&e.merchant!==ttl?e.merchant:'',n>1?n+' 件商品':''].filter(Boolean).join(' · ');
    return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b><small>'+esc(sub)+'</small>'+(n>1||(n&&ttl===e.merchant)?strip:'')+'</span><span class="amt num'+(e.type==='income'?' in':'')+'">'+(e.type==='income'?'+':'-')+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join('')
  :'<div class="empty">这个月还没有记录。<br>拍一张小票，或说一句“午饭 12 块 5”试试。</div>';
  renderStats();
@@ -414,12 +489,14 @@ function editor(e,isNew){
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
   (books().length>1?'<label class="f">账本<select id="fBook">'+books().map(b=>'<option value="'+esc(b.id)+'"'+(b.id===draft.book?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label>':'')+
   '<label class="f">商家（可不填）<input id="fMer" value="'+esc(draft.merchant||'')+'"></label>'+
+ "<label class=\"f\">分摊（按天平均扣，适合话费、月票、订阅）<select id=\"fPer\">"+[['','不分摊'],['d28','28 天'],['d30','30 天'],['m1','到下个月同一天'],['m12','1 年'],['custom','自定义天数…']].map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&!['d28','d30'].includes(draft.per))?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
  '<div class="items" id="fItems">'+itemRows(draft.items||[])+'</div>'+
  '<div class="addit"><input id="nName" placeholder="买了什么，如：一瓶水"><input id="nPrice" type="number" inputmode="decimal" step="0.01" placeholder="€"><button class="btn" id="nAdd">添加</button></div>'+
  '<div class="btnrow">'+(isNew?'<button class="btn" id="fCancel">取消</button>':'<button class="btn del" id="fDel">删除</button>')+'<button class="btn pri" id="fSave">保存</button></div>'+
  '');
+ {const sync=()=>{$('#fPerN').style.display=$('#fPer').value==='custom'?'block':'none'};$('#fPer').onchange=sync;sync()}
  $('#fType').onchange=()=>{draft.type=$('#fType').value;const c=draft.type==='income'?INCATS:CATS;$('#fCat').innerHTML=c.map(x=>'<option>'+x+'</option>').join('')};
  $('#nAdd').onclick=()=>{const nm=$('#nName').value.trim();if(!nm)return $('#nName').focus();const pr=Math.round((parseFloat($('#nPrice').value)||0)*100)/100;
   draft.items=draft.items||[];draft.items.push({name:nm,zh:nm,qty:1,price:pr,kind:draft.kind||''});
@@ -432,7 +509,7 @@ function editor(e,isNew){
  const collect=()=>{
   if($('#nName').value.trim())$('#nAdd').onclick();
   draft.amount=Math.round((parseFloat($('#fAmt').value)||0)*100)/100;draft.category=$('#fCat').value;if($('#fBook'))draft.book=$('#fBook').value;draft.date=$('#fDate').value||today();
-  draft.merchant=$('#fMer').value.trim();draft.note=$('#fNote').value.trim();
+  draft.merchant=$('#fMer').value.trim();draft.note=$('#fNote').value.trim();{const pv=$('#fPer').value,n=parseInt($('#fPerN').value);draft.per=pv==='custom'?(n>0?'d'+n:''):pv;if(!draft.per)delete draft.per}
   const e2=draft;delete e2._img;(e2.items||[]).forEach(i=>delete i._loading);
   if(!e2.ts)e2.ts=Date.now();return e2};
  // an existing entry keeps its edits however the sheet is closed
@@ -451,7 +528,7 @@ $('#sGal').addEventListener('click',e=>{const c=e.target.closest('button');if(c)
 /* ---------- AI ---------- */
 const PROMPT=`你是一个记账助手。用户在西班牙生活，货币默认欧元。今天是 ${today()}。
 从输入（小票照片、付款截图、或一句话）中提取一笔账，只输出 JSON，不要任何其他文字：
-{"type":"expense"|"income","amount":数字(总额,欧元),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),
+{"type":"expense"|"income","amount":数字(总额,欧元),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"d28"|"m1"|"m12"(这笔钱是否覆盖一段时间：手机话费/电话卡充值="d28"；地铁/公交月票、Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员等按月续费="m1"；年费="m12"；其他=""),
 "items":[{"name":"小票上的原文(西语)","zh":"简洁中文名","qty":数量,"price":该行总价,"kind":"need"|"want"}]}
 规则：超市/餐厅/商店小票要逐行列出商品，把缩写还原成能看懂的中文（如 "LECHE ENTERA" -> "全脂牛奶"）；折扣行并入对应商品或忽略；不要把税、合计、找零当成商品。
 need=生活必需品（基本食材、日用品、交通、房租、药品等），want=欲望消费（零食、甜点、酒、奶茶、外卖大餐、衣服配饰、娱乐等），按常识判断。
@@ -484,6 +561,7 @@ function normalize(j,source){
  const e={id:uid(),type:j.type==='income'?'income':'expense',amount:+j.amount||0,what:String(j.what||''),merchant:j.merchant||'',category:j.category||'其他',date:/^\d{4}-\d\d-\d\d$/.test(j.date||'')?j.date:today(),note:source==='voice'&&/备注/.test(j._said||'')?String(j.note||''):'',kind:j.kind||'',source,
   items:Array.isArray(j.items)?j.items.filter(i=>i&&(i.name||i.zh)).map(i=>({name:String(i.name||''),zh:String(i.zh||''),qty:+i.qty||1,price:+i.price||0,kind:i.kind==='want'?'want':i.kind==='need'?'need':''})):[]};
  const cs=e.type==='income'?INCATS:CATS;if(!cs.includes(e.category))e.category=cs[cs.length-1];
+ if(/^(d\d+|m1|m12)$/.test(j.per||'')&&e.type!=='income')e.per=j.per;
  if(!e.amount&&e.items.length)e.amount=Math.round(e.items.reduce((a,i)=>a+i.price,0)*100)/100;
  return e;
 }
@@ -675,7 +753,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797368227';
+const APPV='1797369385';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
