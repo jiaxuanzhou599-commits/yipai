@@ -94,6 +94,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .chip.want[aria-pressed=true]{background:var(--want);border-color:var(--want);color:var(--on)}
 .addit{display:grid;grid-template-columns:minmax(0,1fr) 5.5em auto;gap:8px;margin-top:10px}.addit input{font-size:16px;padding:10px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)}.addit .btn{min-height:44px}
 .xdel{background:none;border:0;color:var(--mute);font-size:18px;min-width:32px;min-height:32px}
+.help{margin-top:22px;color:var(--mute);font-size:14px}.help summary{min-height:40px;display:flex;align-items:center}.help p{margin:6px 0}
 .tip{background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
 .spin{display:inline-block;width:18px;height:18px;border:2px solid var(--rule);border-top-color:var(--teal);border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes r{to{transform:rotate(360deg)}}
@@ -226,14 +227,15 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 <div class="wrap"><main>
  <h2 style="margin-top:18px">设置</h2>
  <label class="f">每月预算（€）<input id="budget" type="number" inputmode="decimal" min="0" step="10"></label>
- <label class="f">DeepSeek API Key<input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…"></label>
- <div class="tip">识别小票、翻译和必需/欲望分类用的是你自己的 DeepSeek 账号。密钥只存在这台手机上，不会上传到别处。<br>获取：打开 platform.deepseek.com → 注册登录 → 充值几欧 → API keys → 创建，复制粘贴到上面。</div>
- <div class="tip"><b>放到主屏幕</b><br>用 Safari 打开本页，点分享 →“添加到主屏幕”。以后从这个图标打开，就是独立的 App，和 Claude 完全无关。</div>
- <label class="f">同步密钥（GitHub Token）<input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
- <div class="tip"><b>手机和电脑同步</b> <span id="syncTip"></span><br>在每台设备上填同一个同步密钥，账本就会自动同步（存在你 GitHub 账号里的一个私密 Gist）。<br>获取：打开 github.com/settings/personal-access-tokens/new → 名字随便填，有效期选最长 → Permissions 里点 Add permissions 选 <b>Gists</b>，设为 Read and write → Generate token，复制粘贴到上面。</div>
- <div class="tip" id="storeTip"></div>
- <div class="btnrow"><button class="btn" id="exportBtn">复制全部数据（备份）</button><button class="btn" id="importBtn">导入数据</button></div>
- <div class="tip">搬旧账：在旧版一拍记账的“设置”里点“复制全部数据”，回到这里点“导入数据”，粘贴进去。重复的账不会导入两次。</div>
+ <label class="f">DeepSeek 密钥<input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…"></label>
+ <label class="f">同步密钥 <span id="syncTip"></span><input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+ <div class="btnrow"><button class="btn" id="copySetup">复制设置码</button><button class="btn" id="pasteSetup">粘贴设置码</button></div>
+ <div class="btnrow" style="margin-top:10px"><button class="btn" id="exportBtn">备份数据</button><button class="btn" id="importBtn">导入数据</button></div>
+ <details class="help"><summary>帮助 ›</summary>
+  <p><b>DeepSeek 密钥</b>：platform.deepseek.com → 充值 → API keys → 创建。</p>
+  <p><b>同步密钥</b>：github.com/settings/personal-access-tokens/new → Permissions 加 Gists（Read and write）→ Generate。</p>
+  <p><b>设置码</b>：包含上面两个密钥。重新添加到主屏幕或换设备时，粘贴一下就不用重填。别发给别人。</p>
+ </details>
 </main></div>
 </div>
 
@@ -610,16 +612,27 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 /* ---------- boot ---------- */
 loadLocal();render();$('#budget').value=settings.budget||'';
-$('#storeTip').textContent='没填同步密钥时，账本只存在这台设备里。';
+function setupCode(){return 'YP1:'+btoa(unescape(encodeURIComponent(JSON.stringify({k:settings.apiKey||'',g:settings.ghToken||''}))))}
+function applySetup(t){const m=String(t||'').match(/YP1:([A-Za-z0-9+\/=]+)/);if(!m)return false;let j;try{j=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch(e){return false}
+ if(j.k)settings.apiKey=j.k;if(j.g){settings.ghToken=j.g;settings.gistId=''}saveLocal();$('#apiKey').value=settings.apiKey||'';$('#ghToken').value=settings.ghToken||'';toast('设置好了');if(settings.ghToken)sync();setupBanner();return true}
+$('#copySetup').onclick=()=>{if(!settings.apiKey&&!settings.ghToken)return toast('还没填密钥');navigator.clipboard.writeText(setupCode()).then(()=>toast('设置码已复制')).catch(()=>toast('复制失败'))};
+function pasteSetupSheet(){openSheet('<h3>粘贴设置码</h3><label class="f">设置码<textarea id="suTxt" rows="3" placeholder="YP1:…"></textarea></label><div class="btnrow"><button class="btn pri" id="suGo">确定</button></div>');
+ $('#suGo').onclick=()=>{if(applySetup($('#suTxt').value))closeSheet(false);else toast('设置码不对')}}
+async function pasteSetup(){try{const t=await navigator.clipboard.readText();if(applySetup(t))return}catch(e){}pasteSetupSheet()}
+$('#pasteSetup').onclick=pasteSetup;
+function setupBanner(){const need=!settings.apiKey&&!settings.ghToken;let b=$('#suBanner');
+ if(need&&!b){b=document.createElement('div');b.id='suBanner';b.className='tip';b.innerHTML='新装的？粘贴设置码就能恢复密钥和账本。<div class="btnrow" style="margin-top:8px"><button class="btn pri" id="suBtn">粘贴设置码</button></div>';$('#status').before(b);$('#suBtn').onclick=pasteSetup}
+ else if(!need&&b)b.remove()}
+setupBanner();
 $('#aVoice').querySelector('span').innerHTML='说一句<small>或打一句</small>';
 $('#apiKey').value=settings.apiKey||'';
 $('#ghToken').value=settings.ghToken||'';
-$('#ghToken').onchange=()=>{settings.ghToken=$('#ghToken').value.trim();settings.gistId='';saveLocal();if(settings.ghToken){sync()}else setSync('')};
+$('#ghToken').onchange=()=>{settings.ghToken=$('#ghToken').value.trim();settings.gistId='';saveLocal();if(settings.ghToken){sync()}else setSync('');setupBanner()};
 if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
-$('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥')};
+$('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797367470';
+const APPV='1797367659';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
