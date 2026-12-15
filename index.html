@@ -221,6 +221,8 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
  <label class="f">DeepSeek API Key<input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…"></label>
  <div class="tip">识别小票、翻译和必需/欲望分类用的是你自己的 DeepSeek 账号。密钥只存在这台手机上，不会上传到别处。<br>获取：打开 platform.deepseek.com → 注册登录 → 充值几欧 → API keys → 创建，复制粘贴到上面。</div>
  <div class="tip"><b>放到主屏幕</b><br>用 Safari 打开本页，点分享 →“添加到主屏幕”。以后从这个图标打开，就是独立的 App，和 Claude 完全无关。</div>
+ <label class="f">同步密钥（GitHub Token）<input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+ <div class="tip"><b>手机和电脑同步</b> <span id="syncTip"></span><br>在每台设备上填同一个同步密钥，账本就会自动同步（存在你 GitHub 账号里的一个私密 Gist）。<br>获取：打开 github.com/settings/personal-access-tokens/new → 名字随便填，有效期选最长 → Permissions 里点 Add permissions 选 <b>Gists</b>，设为 Read and write → Generate token，复制粘贴到上面。</div>
  <div class="tip" id="storeTip"></div>
  <div class="btnrow"><button class="btn" id="exportBtn">复制全部数据（备份）</button><button class="btn" id="importBtn">导入数据</button></div>
  <div class="tip">搬旧账：在旧版一拍记账的“设置”里点“复制全部数据”，回到这里点“导入数据”，粘贴进去。重复的账不会导入两次。</div>
@@ -255,14 +257,52 @@ const LK='yipai-v1';
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');entries=j.entries||[];if(j.settings)settings=j.settings}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries,settings}))}catch(e){}}
 async function put(e){
- const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);render();
- if(mode==='db'){try{await col.doc(e.id).set(e)}catch(err){toast('云端保存失败，已存在本机');saveLocal()}}else saveLocal();
+ e.mt=Date.now();const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);render();saveLocal();syncSoon();
 }
 async function del(id){
- entries=entries.filter(x=>x.id!==id);render();
- if(mode==='db'){try{await col.doc(id).delete()}catch(e){toast('删除失败')}}else saveLocal();
+ entries=entries.filter(x=>x.id!==id);settings.dead=Object.assign({},settings.dead,{[id]:Date.now()});render();saveLocal();syncSoon();
 }
-async function putSettings(){if(mode==='db'){try{await col.doc('_settings').set(settings)}catch(e){}}else saveLocal()}
+async function putSettings(sync){if(sync)settings.budgetMt=Date.now();saveLocal();if(sync)syncSoon()}
+
+/* ---------- sync (private GitHub Gist) ---------- */
+const GH='https://api.github.com',GDESC='yipai-data (一拍记账同步)',GFILE='yipai.json';
+let syncT=null,syncing=false,syncAgain=false;
+function syncSoon(){if(!settings.ghToken)return;clearTimeout(syncT);syncT=setTimeout(sync,1500)}
+async function gh(path,opt){
+ const r=await fetch(GH+path,Object.assign({cache:'no-store'},opt,{headers:{'Authorization':'Bearer '+settings.ghToken,'Accept':'application/vnd.github+json','Content-Type':'application/json'}}));
+ if(r.status===401)throw{message:'同步密钥不对或已过期，请到“设置”重新填'};
+ if(r.status===403||r.status===404&&!path.startsWith('/gists/'))throw{message:'同步密钥没有 Gists 读写权限'};
+ if(!r.ok)throw{status:r.status,message:'同步失败（'+r.status+'）'};
+ return r.status===204?null:r.json();
+}
+function itemT(e){return e.mt||e.ts||0}
+function merge(remote){
+ const dead=Object.assign({},remote.dead||{},settings.dead||{});
+ for(const k in remote.dead||{})dead[k]=Math.max(dead[k]||0,remote.dead[k]);
+ const map=new Map();
+ for(const e of [...(remote.entries||[]),...entries]){if(!e||!e.id)continue;const o=map.get(e.id);if(!o||itemT(e)>itemT(o))map.set(e.id,e)}
+ entries=[...map.values()].filter(e=>!(dead[e.id]&&dead[e.id]>=itemT(e)));
+ const cut=Date.now()-90*864e5;for(const k in dead)if(dead[k]<cut)delete dead[k];
+ settings.dead=dead;
+ if((remote.budgetMt||0)>(settings.budgetMt||0)){settings.budget=remote.budget;settings.budgetMt=remote.budgetMt;$('#budget').value=settings.budget||''}
+}
+function payload(){return JSON.stringify({v:1,entries,dead:settings.dead||{},budget:settings.budget,budgetMt:settings.budgetMt||0})}
+async function sync(){
+ if(!settings.ghToken)return;if(syncing){syncAgain=true;return}syncing=true;setSync('同步中…');
+ try{
+  let g=null;
+  if(settings.gistId){try{g=await gh('/gists/'+settings.gistId)}catch(e){if(e.status===404)settings.gistId='';else throw e}}
+  if(!g){for(let page=1;page<=5&&!g;page++){const l=await gh('/gists?per_page=100&page='+page);const f=l.find(x=>x.description===GDESC&&x.files&&x.files[GFILE]);if(f)g=await gh('/gists/'+f.id);if(l.length<100)break}}
+  let remoteTxt='';
+  if(g){settings.gistId=g.id;const f=g.files[GFILE];remoteTxt=f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content;let rj={};try{rj=JSON.parse(remoteTxt||'{}')}catch(e){}merge(rj)}
+  const out=payload();
+  if(!g){const c=await gh('/gists',{method:'POST',body:JSON.stringify({description:GDESC,public:false,files:{[GFILE]:{content:out}}})});settings.gistId=c.id}
+  else if(out!==remoteTxt)await gh('/gists/'+g.id,{method:'PATCH',body:JSON.stringify({files:{[GFILE]:{content:out}}})});
+  settings.lastSync=Date.now();saveLocal();render();setSync('已同步 '+new Date().toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'}));
+ }catch(e){setSync('⚠️ '+((e&&e.message)||'同步失败'))}
+ finally{syncing=false;if(syncAgain){syncAgain=false;syncSoon()}}
+}
+function setSync(t){const el=$('#syncTip');if(el)el.textContent=t}
 
 /* ---------- render ---------- */
 const inMonth=e=>e.date&&e.date.slice(0,7)===cur.getFullYear()+'-'+pad(cur.getMonth()+1);
@@ -547,24 +587,28 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
  window.scrollTo(0,0);
 });
-$('#budget').onchange=()=>{settings.budget=+$('#budget').value||0;putSettings();render()};
+$('#budget').onchange=()=>{settings.budget=+$('#budget').value||0;putSettings(true);render()};
 function openSet(){const b=document.querySelector('nav.tabs button[data-v="set"]');if(b)b.onclick();setTimeout(()=>$('#apiKey').focus(),100)}
 $('#importBtn').onclick=()=>{
  openSheet('<h3>导入数据</h3><label class="f">把复制的数据粘贴到这里<textarea id="impTxt" rows="6"></textarea></label><div class="btnrow"><button class="btn pri" id="impGo">导入</button></div>');
  $('#impGo').onclick=()=>{let arr;try{arr=JSON.parse($('#impTxt').value.trim())}catch(e){return toast('格式不对，请重新复制')}
   if(!Array.isArray(arr))return toast('格式不对，请重新复制');
   const have=new Set(entries.map(e=>e.id));let n=0;
-  arr.forEach(e=>{if(e&&e.id&&e.id!=='_settings'&&!have.has(e.id)&&e.date){entries.push(e);n++}});
-  saveLocal();closeSheet(false);render();toast('导入了 '+n+' 笔')};
+  arr.forEach(e=>{if(e&&e.id&&e.id!=='_settings'&&!have.has(e.id)&&e.date){e.mt=Date.now();entries.push(e);n++}});
+  saveLocal();syncSoon();closeSheet(false);render();toast('导入了 '+n+' 笔')};
 };
 $('#exportBtn').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(entries,null,1)).then(()=>toast('已复制')).catch(()=>toast('复制失败'))};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 /* ---------- boot ---------- */
 loadLocal();render();$('#budget').value=settings.budget||'';
-$('#storeTip').textContent='账本保存在这台手机里（从主屏幕图标打开时）。换手机前记得先“复制全部数据”备份。';
+$('#storeTip').textContent='没填同步密钥时，账本只存在这台设备里。';
 $('#aVoice').querySelector('span').innerHTML='说一句<small>或打一句</small>';
 $('#apiKey').value=settings.apiKey||'';
+$('#ghToken').value=settings.ghToken||'';
+$('#ghToken').onchange=()=>{settings.ghToken=$('#ghToken').value.trim();settings.gistId='';saveLocal();if(settings.ghToken){sync()}else setSync('')};
+if(settings.ghToken)sync();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥')};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
