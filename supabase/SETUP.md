@@ -17,3 +17,8 @@
    - **Project URL**（像 `https://xxxx.supabase.co`）
    - **Publishable key**（`sb_publishable_…`，旧项目叫 anon key）
    这两样本来就是公开放在 App 里的，可以发。**secret / service_role key 不要发。**
+
+## 好友 · 欲望池 · 两人心愿（2026-12-16 新增）
+
+6. **SQL Editor** → New query → 把 `social.sql` 全部粘进去 → **Run**。
+   这一步建好友码、好友关系和「给好友看的摘要」三张表。别人只能看到你的昵称、欲望消费卡片（可以单笔隐藏）、和 TA 一起的心愿，看不到你的账本。
