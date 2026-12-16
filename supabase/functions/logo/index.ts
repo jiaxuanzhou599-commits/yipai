@@ -79,6 +79,25 @@ async function findIcon(domain: string) {
   return null;
 }
 
+// 先找 App Store 里的官方 App 图标（最像用户手机上看到的样子）
+async function appIcon(name: string) {
+  const cjk = /[\u4e00-\u9fff]/.test(name);
+  const want = name.toLowerCase().replace(/\s+/g, "").slice(0, cjk ? 3 : 6);
+  for (const cc of cjk ? ["cn"] : ["es", "us"]) {
+    const r = await get("https://itunes.apple.com/search?entity=software&limit=8&country=" + cc + "&term=" + encodeURIComponent(name), 400_000);
+    if (!r) continue;
+    let j: any; try { j = JSON.parse(new TextDecoder().decode(r.buf)); } catch { continue; }
+    for (const x of j.results || []) {
+      const t = (String(x.trackName || "") + String(x.sellerName || "")).toLowerCase().replace(/\s+/g, "");
+      if (want.length >= 2 && t.includes(want) && x.artworkUrl512) {
+        const im = await get(String(x.artworkUrl512).replace("512x512bb", "180x180bb"), 400_000);
+        if (im && IMG.has(im.type)) return im;
+      }
+    }
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   const cors = {
@@ -109,10 +128,13 @@ Deno.serve(async (req) => {
   if (row[0] && (row[0].url || Date.now() - Date.parse(row[0].updated_at) < RETRY_MS)) return out(200, { url: row[0].url || "" });
 
   let domain = String(b?.domain || "").toLowerCase().replace(/^www\./, "");
-  if (!okDomain(domain)) domain = await guessDomain(name);
   let url = "";
-  if (domain) {
-    const ic = await findIcon(domain);
+  let ic = await appIcon(name);
+  if (!ic) {
+    if (!okDomain(domain)) domain = await guessDomain(name);
+    if (domain) ic = await findIcon(domain);
+  }
+  {
     if (ic) {
       const ext = ic.type === "image/jpeg" ? "jpg" : ic.type === "image/webp" ? "webp" : ic.type === "image/gif" ? "gif" : ic.type.includes("icon") ? "ico" : "png";
       const path = key + "." + ext;
