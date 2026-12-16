@@ -486,8 +486,8 @@ function render(){
   return '<section class="day"><h2><span>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+'周'+'日一二三四五六'[dt.getDay()]+'</span><span class="num">支出 '+eur(out)+'</span></h2>'+
   days[d].map(e=>{const n=(e.items||[]).length;
    const strip=n?'<small class="strip">'+esc(e.items.slice(0,6).map(i=>i.zh||i.name).join('、'))+(n>6?' 等':'')+'</small>':'';
-   const ttl=titleOf(e),sub=[e.category,e.per==='mon'?'':perLabel(e),e.merchant&&e.merchant!==ttl?e.merchant:'',n>1?n+' 件商品':''].filter(Boolean).join(' · ');
-   return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b><small>'+esc(sub)+'</small>'+(n>1||(n&&ttl===e.merchant)?strip:'')+'</span><span class="amt num'+(e.type==='income'?' in':'')+'">'+(e.type==='income'?'+':'-')+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join('')
+   const ttl=titleOf(e),sub=[e.category,e.per==='mon'?'':perLabel(e),e.merchant&&e.merchant!==ttl?e.merchant:'',(n>1||(n&&ttl===e.merchant))?n+' 件商品':''].filter(Boolean).join(' · ');
+   return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b><small>'+esc(sub)+'</small>'+'</span><span class="amt num'+(e.type==='income'?' in':'')+'">'+(e.type==='income'?'+':'-')+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join('')
  :'<div class="empty">这个月还没有记录。<br>拍一张小票，或说一句“午饭 12 块 5”试试。</div>';
  renderStats();
 }
@@ -805,7 +805,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797440012';
+const APPV='1797440921';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
