@@ -104,7 +104,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:
 nav.tabs button{flex:1;max-width:240px;background:none;border:0;min-height:58px;font-size:14px;color:var(--mute)}
 nav.tabs button[aria-current=true]{color:var(--teal);font-weight:600}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10;align-items:flex-end;justify-content:center}
-.sheet.on{display:flex}
+.sheet.on{display:flex}.sheet.kb .panel{max-height:96%}.sheet.kb .panel>.btnrow{padding-bottom:12px}
 .panel{background:var(--bg);width:100%;max-width:720px;max-height:88vh;max-height:88dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;border-radius:20px 20px 0 0;padding:0 16px 0}
 .shbar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 0 8px}
 .xclose{width:40px;height:40px;border-radius:20px;border:0;background:var(--bg2);color:var(--ink);font-size:18px}
@@ -801,7 +801,7 @@ function openSheet(html){const m=html.match(/^<h3>[\s\S]*?<\/h3>/),h=m?m[0]:'<sp
 let lockY=null;function lockScroll(on){const b=document.body;if(on&&lockY===null){lockY=window.scrollY;b.style.position='fixed';b.style.top=-lockY+'px';b.style.left='0';b.style.right='0';b.style.overflow='hidden'}
  else if(!on&&lockY!==null){b.style.position=b.style.top=b.style.left=b.style.right=b.style.overflow='';window.scrollTo(0,lockY);lockY=null}}
 let onClose=null;
-function closeSheet(save){const f=onClose;onClose=null;if(save!==false&&f)f();$('#sheet').classList.remove('on');$('#panel').innerHTML='';lockScroll(false);setTimeout(fixVP,150)}
+function closeSheet(save){const f=onClose;onClose=null;if(save!==false&&f)f();$('#sheet').classList.remove('on');kbFit();$('#panel').innerHTML='';lockScroll(false);setTimeout(fixVP,150)}
 $('#sheet').addEventListener('touchmove',e=>{const pn=$('#panel');if(!pn.contains(e.target)||pn.scrollHeight<=pn.clientHeight+1)e.preventDefault()},{passive:false});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('.xclose'))closeSheet()});
 
@@ -1087,6 +1087,10 @@ $('#mPrev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);rend
 $('#mNext').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
 function fixVP(){if(lockY!==null)return;const y=window.scrollY;window.scrollTo(0,y+1);window.scrollTo(0,y)}
 document.addEventListener('focusout',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))setTimeout(fixVP,120)});
+function kbFit(){const s=$('#sheet'),vv=window.visualViewport;if(!s||!vv)return;const kb=window.innerHeight-vv.height>80;
+ if(s.classList.contains('on')&&kb){s.style.top=Math.max(0,vv.offsetTop)+'px';s.style.height=vv.height+'px';s.style.bottom='auto';s.classList.add('kb');const a=document.activeElement;if(a&&$('#panel').contains(a))setTimeout(()=>a.scrollIntoView({block:'nearest'}),30)}
+ else if(s.classList.contains('kb')){s.style.top=s.style.height=s.style.bottom='';s.classList.remove('kb')}}
+if(window.visualViewport){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=window.innerHeight-2)setTimeout(fixVP,60)});
 function showView(v){
  document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
@@ -1458,7 +1462,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797460430';
+const APPV='1797462671';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
