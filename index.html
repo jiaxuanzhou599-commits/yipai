@@ -268,6 +268,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .delta{font-size:12px;border-radius:6px;padding:1px 6px;margin-right:6px}
 .delta.up{color:var(--want);background:color-mix(in srgb,var(--want) 12%,transparent)}
 .delta.dn{color:light-dark(#1e7b34,#5fd07a);background:color-mix(in srgb,#2e9b4a 12%,transparent)}
+.ico.cat{background:color-mix(in srgb,var(--cc) 24%,var(--bg))}.ico.cat img{width:27px;height:27px}
 .ico.logo{position:relative;border-radius:50%;overflow:hidden}.ico.logo>.ico{position:absolute;inset:0;width:100%;height:100%}.ico.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
 .brand.img{overflow:hidden;background:#fff}.brand.img img{width:100%;height:100%;object-fit:cover;display:block}
 .ico.brand,.bmini{border-radius:50%;display:grid;place-items:center;flex:none}.ico.brand svg{width:24px;height:24px}.ico.brand em.sm{font-size:11px}.ico.brand em.s4{font-size:11px;line-height:1.05;width:24px;text-align:center;word-break:break-all;letter-spacing:0}.ico.brand em{font-style:normal;color:#fff;font-size:14px;font-weight:800;letter-spacing:-.02em}.brand.dk{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
@@ -673,8 +674,10 @@ async function logoRun(){if(logoBusy)return;logoBusy=true;let got=0;
    if(!r.ok){LOGOS[k]={u:'',t:Date.now()-6*864e5};continue}
    const j=await r.json().catch(()=>({}));LOGOS[k]={u:/^https:\/\//.test(j.url||'')?j.url:'',t:Date.now()};if(LOGOS[k].u)got++}catch(err){LOGOS[k]={u:'',t:Date.now()-6*864e5}}}
   try{localStorage.setItem(LGK,JSON.stringify(LOGOS))}catch(e){}}finally{logoBusy=false}if(got)render()}
+const CATICO={'餐饮':'food','超市':'market','交通':'transit','购物':'shop','居住':'home','娱乐':'fun','订阅':'sub','医疗':'med','通讯':'phone','旅行':'travel','其他':'other','工资':'salary','红包':'hongbao','退款':'refund','其他收入':'income'};
+function catIco(e){const c=e.category||'其他',f=CATICO[c];if(!f)return '<span class="ico">'+esc(c[0])+'</span>';return '<span class="ico cat" style="--cc:'+(CATCOL[c]||'#A8998C')+'"><img src="img/cats/'+f+'.svg" alt="'+esc(c)+'"></span>'}
 function icoFor(e){const ll=localLogo(e);if(ll)return brandIco(e,'ico');const b=brandOf(e),bi=b?brandIco(e,'ico'):'';if(b&&b.d)return bi;const lu=logoFor(e);if(lu)return '<span class="ico logo">'+(bi||'<b>'+esc((e.category||'其')[0])+'</b>')+'<img src="'+esc(lu)+'" alt="" loading="lazy" onerror="this.remove()"></span>';if(bi)return bi;
- return '<span class="ico">'+esc((e.category||'其')[0])+'</span>';
+ return catIco(e);
 }
 /* ---------- game hero ---------- */
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -1418,7 +1421,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797455662';
+const APPV='1797456012';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
