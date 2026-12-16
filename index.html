@@ -105,7 +105,7 @@ nav.tabs button{flex:1;max-width:240px;background:none;border:0;min-height:58px;
 nav.tabs button[aria-current=true]{color:var(--teal);font-weight:600}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:10;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
-.panel{background:var(--bg);width:100%;max-width:720px;max-height:88vh;max-height:88dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:0 16px 0}
+.panel{background:var(--bg);width:100%;max-width:720px;max-height:88vh;max-height:88dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;border-radius:20px 20px 0 0;padding:0 16px 0}
 .shbar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 0 8px}
 .xclose{width:40px;height:40px;border-radius:20px;border:0;background:var(--bg2);color:var(--ink);font-size:18px}
 .panel>.btnrow{position:sticky;bottom:0;z-index:2;background:var(--bg);margin:18px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule)}
@@ -491,9 +491,12 @@ function render(){
  renderStats();
 }
 /* ---------- sheet ---------- */
-function openSheet(html){const m=html.match(/^<h3>[\s\S]*?<\/h3>/),h=m?m[0]:'<span style="flex:1"></span>';if(m)html=html.slice(h.length);$('#panel').innerHTML='<div class="shbar">'+h+'<button class="xclose" aria-label="关闭">✕</button></div>'+html;$('#panel').scrollTop=0;$('#sheet').classList.add('on')}
+function openSheet(html){const m=html.match(/^<h3>[\s\S]*?<\/h3>/),h=m?m[0]:'<span style="flex:1"></span>';if(m)html=html.slice(h.length);$('#panel').innerHTML='<div class="shbar">'+h+'<button class="xclose" aria-label="关闭">✕</button></div>'+html;$('#panel').scrollTop=0;$('#sheet').classList.add('on');lockScroll(true)}
+let lockY=null;function lockScroll(on){const b=document.body;if(on&&lockY===null){lockY=window.scrollY;b.style.position='fixed';b.style.top=-lockY+'px';b.style.left='0';b.style.right='0';b.style.overflow='hidden'}
+ else if(!on&&lockY!==null){b.style.position=b.style.top=b.style.left=b.style.right=b.style.overflow='';window.scrollTo(0,lockY);lockY=null}}
 let onClose=null;
-function closeSheet(save){const f=onClose;onClose=null;if(save!==false&&f)f();$('#sheet').classList.remove('on');$('#panel').innerHTML=''}
+function closeSheet(save){const f=onClose;onClose=null;if(save!==false&&f)f();$('#sheet').classList.remove('on');$('#panel').innerHTML='';lockScroll(false)}
+$('#sheet').addEventListener('touchmove',e=>{const pn=$('#panel');if(!pn.contains(e.target)||pn.scrollHeight<=pn.clientHeight+1)e.preventDefault()},{passive:false});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('.xclose'))closeSheet()});
 
 let draft=null;
@@ -638,19 +641,30 @@ let hidAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>15000)goHome()});
 
 /* voice / text */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function webDict(){if(!SR)return null;let r=null,cbP=()=>{},cbF=()=>{},cbS=()=>{};
+ return{onPartial:f=>cbP=f,onFinal:f=>cbF=f,onState:f=>cbS=f,
+  start:()=>new Promise((ok,no)=>{try{r=new SR();r.lang='zh-CN';r.interimResults=true;r.continuous=true;r.maxAlternatives=1;
+   r.onstart=()=>{cbS({state:'listening'});ok()};
+   r.onresult=ev=>{let fin='',mid='';for(let i=ev.resultIndex;i<ev.results.length;i++){const t=ev.results[i][0].transcript;if(ev.results[i].isFinal)fin+=t;else mid+=t}if(fin)cbF({text:fin});cbP({text:mid})};
+   r.onerror=e=>{cbS({state:'idle'});const c=e.error;no({code:(c==='not-allowed'||c==='service-not-allowed')?'not_granted':c})};
+   r.onend=()=>cbS({state:'idle'});r.start()}catch(e){no({code:'unsupported'})}}),
+  stop:()=>{try{r&&r.stop()}catch(e){}return Promise.resolve()}}}
 function voiceSheet(){
+ const vd=dict||webDict();
  openSheet('<h3>说一句话记账</h3><p class="status" style="padding:0">比如“在 Carrefour 买菜花了 23 块 4”或“昨天打车 15 欧”。</p>'+
  '<label class="f">内容<textarea id="vTxt" rows="3"></textarea></label>'+
- '<div class="btnrow">'+(dict?'<button class="btn mic" id="vMic">按一下开始说</button>':'')+'<button class="btn pri" id="vGo">记一笔</button></div>');
- const ta=$('#vTxt');setTimeout(()=>{if(!dict)ta.focus()},50);
- if(dict){let base='',on=false;const mb=$('#vMic');
-  dict.onPartial(({text})=>{ta.value=base+text});dict.onFinal(({text})=>{base+=text;ta.value=base});
-  dict.onState(({state})=>{on=state==='listening';if(mb){mb.classList.toggle('on',on);mb.textContent=on?'说完了，点我停止':'按一下开始说'}});
-  mb.onclick=()=>{if(on){dict.stop().catch(()=>{})}else{base=ta.value;dict.start().catch(e=>{if(e&&e.code==='not_granted'){mb.remove();toast('没有麦克风权限，可以直接打字')}})}};
+ '<div class="btnrow">'+(vd?'<button class="btn mic" id="vMic">按一下开始说</button>':'')+'<button class="btn pri" id="vGo">记一笔</button></div>');
+ const ta=$('#vTxt');setTimeout(()=>{if(!vd)ta.focus()},50);
+ if(vd){let base='',on=false;const mb=$('#vMic');
+  vd.onPartial(({text})=>{ta.value=base+text});vd.onFinal(({text})=>{base+=text;ta.value=base});
+  vd.onState(({state})=>{on=state==='listening';if(mb){mb.classList.toggle('on',on);mb.textContent=on?'说完了，点我停止':'按一下开始说'}});
+  mb.onclick=()=>{if(on){vd.stop().catch(()=>{})}else{base=ta.value;vd.start().catch(e=>{mb.remove();ta.focus();toast(e&&e.code==='not_granted'?'没开麦克风或语音识别权限，可以用键盘上的话筒说':'这台手机不支持网页语音，可以用键盘上的话筒说')})}};
+  mb.onclick();
  }
  $('#vGo').onclick=async()=>{
   const t=ta.value.trim();if(!t)return ta.focus();
-  if(dict)dict.stop().catch(()=>{});
+  if(vd)vd.stop().catch(()=>{});
   $('#vGo').innerHTML='<span class="spin"></span>识别中';$('#vGo').disabled=true;
   try{const j=await ask(PROMPT+'\n用户说：'+t,{},60000);j._said=t;editor(normalize(j,'voice'),true)}
   catch(err){aiErr(err);$('#vGo').textContent='记一笔';$('#vGo').disabled=false}
@@ -781,7 +795,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797375909';
+const APPV='1797430244';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
