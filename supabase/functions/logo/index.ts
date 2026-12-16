@@ -44,7 +44,7 @@ async function guessDomain(name: string) {
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + key },
     body: JSON.stringify({
       model: "deepseek-flash", temperature: 0, max_tokens: 60,
-      messages: [{ role: "user", content: `商家或服务「${name}」（用户在西班牙）。如果它是有名的连锁品牌、超市、商店、App 或网站服务，只输出它官网的域名（如 mercadona.es、lidl.es、claude.ai）。如果是普通餐厅、小店或你不确定，只输出 none。不要输出别的。` }],
+      messages: [{ role: "user", content: `商家或服务「${name}」（用户住在西班牙，也常在中国消费）。如果它是有名的连锁品牌、超市、商店、App 或网站服务，只输出它官网的域名（如 mercadona.es、lidl.es、claude.ai、jd.com、meituan.com）。如果是普通餐厅、小店或你不确定，只输出 none。不要输出别的。` }],
     }),
   }).catch(() => null);
   if (!r || !r.ok) return "";
