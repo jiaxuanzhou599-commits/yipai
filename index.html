@@ -560,7 +560,7 @@ $('#sGal').addEventListener('click',e=>{const c=e.target.closest('button');if(c)
 /* ---------- AI ---------- */
 const PROMPT=`你是一个记账助手。用户在西班牙生活，货币默认欧元。今天是 ${today()}。
 从输入（小票照片、付款截图、或一句话）中提取一笔账，只输出 JSON，不要任何其他文字：
-{"type":"expense"|"income","amount":数字(总额,欧元),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"mon"|"d28"|"d30"|"dN"|"m1"|"m12"|"mN"(分摊：这笔钱要不要按天平均扣。一定要主动判断并填好，不要问用户。规则：手机话费/电话卡充值="d28"；地铁卡、公交卡、交通月票="d30"；房租="m1"；水费/电费/燃气/网费/宽带=账单覆盖的周期（看不出时按月 "m1"，双月账单 "m2"）；Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员、云存储等按月续费="m1"；年费、年度会员、保险按年="m12"；在外面吃的正餐和请客聚餐（餐厅、火锅、烤肉、自助、麦当劳等快餐、外卖大餐）="mon"（摊到本月每一天）；超市买菜、零食、咖啡奶茶、打车、普通购物、衣服电子产品等一次性消费=""；大件分期付款「分N期」="mN"；用户自己说了时长（如「这个月卡管 45 天」「分 3 个月」「摊到这个月」）以用户说的为准："d45"/"m3"/"mon"。收入一律=""),
+{"type":"expense"|"income","amount":数字(总额,欧元),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"mon"|"d28"|"d30"|"dN"|"m1"|"m12"|"mN"(分摊：这笔钱要不要按天平均扣。一定要主动判断并填好，不要问用户。规则：手机话费/电话卡充值="d28"；地铁卡、公交卡、交通月票="d30"；房租="m1"；水费/电费/燃气/网费/宽带=账单覆盖的周期（看不出时按月 "m1"，双月账单 "m2"）；Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员、云存储等按月续费="m1"；年费、年度会员、保险按年="m12"；在外面吃的正餐和请客聚餐（餐厅、火锅、烤肉、自助、麦当劳等快餐、外卖大餐）="mon"（摊到本月每一天）；超市买菜、零食、咖啡奶茶、打车、日用品、普通小件购物等一次性消费=""；耐用品先判断必需还是欲望，再定分摊（kind 也要填）：必需=缺了/坏了/换季必须补的（冬天没有厚外套、羽绒服坏了、鞋子穿破、手机摔坏要换），欲望=已经有、但好看/心动/升级想买的；衣服、外套、鞋、包：必需="m12"，欲望="mon"；手机、电脑、平板、耳机、相机等电子产品：必需="m24"，欲望="mon"；冰箱、洗衣机、吸尘器等大家电，床、床垫、沙发、桌椅等家具：必需="m36"，欲望="mon"；小家电、锅具厨具、床品被子、台灯等家居用品：必需="m12"，欲望="mon"；眼镜、隐形眼镜（年抛）：必需="m12"；书和学习资料=""；课程、培训、学费：按课程周期（学期约 "m6"，年课 "m12"），看不出="mon"；礼物、娱乐、演出门票、游戏、手办盲盒等欲望消费="mon"；大件分期付款「分N期」="mN"；用户自己说了时长（如「这个月卡管 45 天」「分 3 个月」「摊到这个月」）以用户说的为准："d45"/"m3"/"mon"。收入一律=""),
 "items":[{"name":"小票上的原文(西语)","zh":"简洁中文名","qty":数量,"price":该行总价,"kind":"need"|"want"}]}
 规则：超市/餐厅/商店小票要逐行列出商品，把缩写还原成能看懂的中文（如 "LECHE ENTERA" -> "全脂牛奶"）；折扣行并入对应商品或忽略；不要把税、合计、找零当成商品。
 need=生活必需品（基本食材、日用品、交通、房租、药品等），want=欲望消费（零食、甜点、酒、奶茶、外卖大餐、衣服配饰、娱乐等），按常识判断。
@@ -796,7 +796,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797434400';
+const APPV='1797434540';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
