@@ -284,6 +284,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .mic.on{background:var(--teal);color:var(--on)}
 .paste{}#pasteBox{margin:10px 16px 0;border:1.5px dashed var(--rule);border-radius:14px;padding:12px;font-size:14px;color:var(--mute);text-align:center;min-height:44px;caret-color:transparent}
 #pasteBox.hi{border-color:var(--teal);color:var(--ink)}
+.vhint{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:12px;padding:12px 14px;color:var(--teal);font-size:15px}.vhint span{color:var(--ink)}
 .preview{width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:var(--bg2);margin-top:10px}
 
 /* settings (iCost-style) */
@@ -336,7 +337,6 @@ body.inset nav.tabs{display:none}
   <button class="act" id="aManual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg><span>手动</span></button>
  </div>
  <input type="file" id="file" accept="image/*" hidden>
- <div id="pasteBox" contenteditable="true" role="textbox" aria-label="粘贴截图" inputmode="none">点这里，长按选“粘贴”，把刚截的图贴进来</div>
  <div class="status" id="status"></div>
  <main id="list"></main>
 </div>
@@ -889,9 +889,8 @@ $('#file').onchange=()=>{const f=$('#file').files[0];$('#file').value='';if(f)ha
 document.addEventListener('paste',ev=>{
  const fs=[...(ev.clipboardData&&ev.clipboardData.files||[])].filter(f=>f.type.startsWith('image/'));
  if(!fs.length){if(ev.target&&ev.target.id==='pasteBox'){ev.preventDefault();toast('剪贴板里没有图片')}return}
- ev.preventDefault();$('#pasteBox').blur();$('#pasteBox').textContent='';handleImage(fs[0]);
+ ev.preventDefault();handleImage(fs[0]);
 });
-$('#pasteBox').addEventListener('input',()=>{$('#pasteBox').textContent=''});
 function goHome(){
  if($('#sheet').classList.contains('on')&&!$('#fCancel'))closeSheet();
  const b=document.querySelector('nav.tabs button');if(b&&b.onclick)b.onclick();
@@ -900,7 +899,6 @@ function goHome(){
 function route(first){
  const am=/^#add=([A-Za-z0-9]{4,8})$/.exec(location.hash);if(am){history.replaceState(null,'',location.pathname);setTimeout(()=>{pendAdd=am[1].toUpperCase();showView('set');setPage('friends');if(authed())refreshSocial();else{loginSheet();toast('先登录，再加好友')}},first?400:0);return}
  if(!first&&(location.hash==='#home'||location.hash==='#paste'))goHome();
- if(location.hash==='#paste'){$('#pasteBox').classList.add('hi');$('#pasteBox').scrollIntoView({block:'center'})}
 }
 window.addEventListener('hashchange',()=>route(false));route(true);
 let hidAt=0;
@@ -917,20 +915,13 @@ function webDict(){if(!SR)return null;let r=null,cbP=()=>{},cbF=()=>{},cbS=()=>{
    r.onend=()=>cbS({state:'idle'});r.start()}catch(e){no({code:'unsupported'})}}),
   stop:()=>{try{r&&r.stop()}catch(e){}return Promise.resolve()}}}
 function voiceSheet(){
- const vd=dict||webDict();
- openSheet('<h3>说一句话记账</h3><p class="status" style="padding:0">比如“在 Carrefour 买菜花了 23 块 4”或“昨天打车 15 欧”。</p>'+
- '<label class="f">内容<textarea id="vTxt" rows="3"></textarea></label>'+
- '<div class="btnrow">'+(vd?'<button class="btn mic" id="vMic">按一下开始说</button>':'')+'<button class="btn pri" id="vGo">记一笔</button></div>');
- const ta=$('#vTxt');setTimeout(()=>{if(!vd)ta.focus()},50);
- if(vd){let base='',on=false;const mb=$('#vMic');
-  vd.onPartial(({text})=>{ta.value=base+text});vd.onFinal(({text})=>{base+=text;ta.value=base});
-  vd.onState(({state})=>{on=state==='listening';if(mb){mb.classList.toggle('on',on);mb.textContent=on?'说完了，点我停止':'按一下开始说'}});
-  mb.onclick=()=>{if(on){vd.stop().catch(()=>{})}else{base=ta.value;vd.start().catch(e=>{mb.remove();ta.focus();toast(e&&e.code==='not_granted'?'没开麦克风或语音识别权限，可以用键盘上的话筒说':'这台手机不支持网页语音，可以用键盘上的话筒说')})}};
-  mb.onclick();
- }
+ openSheet('<h3>说一句话记账</h3><div class="vhint"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>点键盘上的<b>话筒</b>说话，说完点「记一笔」</span></div>'+
+ '<label class="f">比如“在 Carrefour 买菜花了 23 块 4”或“昨天打车 15 欧”<textarea id="vTxt" rows="3" enterkeyhint="done"></textarea></label>'+
+ '<div class="btnrow"><button class="btn pri" id="vGo">记一笔</button></div>');
+ const ta=$('#vTxt');ta.focus();
  $('#vGo').onclick=async()=>{
   const t=ta.value.trim();if(!t)return ta.focus();
-  if(vd)vd.stop().catch(()=>{});
+  ta.blur();
   $('#vGo').innerHTML='<span class="spin"></span>识别中';$('#vGo').disabled=true;
   try{const j=await ask(PROMPTF()+'\n用户说：'+t,{},60000);j._said=t;const e=normalize(j,'voice');const m=await convertEntry(e,j.currency);editor(e,true);if(m)toast(m)}
   catch(err){aiErr(err);$('#vGo').textContent='记一笔';$('#vGo').disabled=false}
@@ -1383,7 +1374,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797452821';
+const APPV='1797453418';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
