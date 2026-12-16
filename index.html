@@ -744,7 +744,7 @@ function game(s,B){
  const D=isDayNow(),W_HP=D?'日光':'月华',W_ST=D?'今日晴光':'今夜月光';if(SKY)SKY.f=Math.max(0,Math.min(1,p));
  const T=(D?STIERS:TIERS).find(x=>p>=x[0]);
  $('#hTier').innerHTML=(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p)))+'<span>'+T[1]+'</span>';
- let h='<div class="hrow"><span class="mono">'+(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p))).replace('<svg','<svg class="gi"')+W_HP+' '+Math.max(0,free).toFixed(2)+'/'+(Math.round(B)===B?B:B.toFixed(2))+'</span><span>'+(free<0?'超支 '+eur(-free):'还能花 '+eur(free))+'</span></div>'+
+ let h='<div class="hrow"><span class="mono">'+(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p))).replace('<svg','<svg class="gi"')+W_HP+' '+(free<0?'−'+(-free).toFixed(2):free.toFixed(2))+'/'+(Math.round(B)===B?B:B.toFixed(2))+'</span><span>'+(free<0?'超支 '+eur(-free):'还能花 '+eur(free))+'</span></div>'+
   '<div id="hpBar" class="hp'+(free<0?' dead':'')+'">'+cells+'</div>'+
   '';
  // stamina (only current month)
@@ -1462,7 +1462,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797463255';
+const APPV='1797463400';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
