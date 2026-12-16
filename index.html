@@ -400,7 +400,7 @@ function perEnd(e){if(!e.per)return null;const d=pdate(e.date);if(e.per==='mon')
  if(dd){const t=new Date(d);t.setDate(t.getDate()+ +dd[1]);return t}return null}
 function perDays(e){if(e.per==='mon')return monDays(e.date);const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
 function share(e,k){const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)?a/monDays(e.date)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
-const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'分摊到本月每天';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':'分摊到下月同日';return'分摊 '+perDays(e)+' 天'};
+const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'分摊到本月每天';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':m[1]==='1'?'分摊到下月同日':'分摊 '+m[1]+' 个月';return'分摊 '+perDays(e)+' 天'};
 const MOON=f=>{const k=Math.max(.08,Math.min(1,f));if(k>.97)return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F3DFA8"/></svg>';const rx=(10*Math.abs(2*k-1)).toFixed(2);
  return '<svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 1 12 22A'+rx+' 10 0 0 '+(k>.5?1:0)+' 12 2Z" fill="#F3DFA8"/></svg>'};
 const TIERS=[[.75,'满月'],[.5,'盈凸'],[.25,'弦月'],[-1e9,'残月']];
@@ -521,7 +521,7 @@ function editor(e,isNew){
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
   (books().length>1?'<label class="f">账本<select id="fBook">'+books().map(b=>'<option value="'+esc(b.id)+'"'+(b.id===draft.book?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label>':'')+
   '<label class="f">商家（可不填）<input id="fMer" value="'+esc(draft.merchant||'')+'"></label>'+
- "<label class=\"f\">分摊（按天平均扣）<select id=\"fPer\">"+[['','不分摊'],['mon','本月每一天（1 号到月底）'],['d28','28 天'],['d30','30 天'],['m1','到下个月同一天'],['m12','1 年'],['custom','自定义天数…']].map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&!['d28','d30'].includes(draft.per))?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
+ "<label class=\"f\">分摊（按天平均扣）<select id=\"fPer\">"+[['','不分摊'],['mon','本月每一天（1 号到月底）'],['d28','28 天'],['d30','30 天'],['m1','到下个月同一天'],['m12','1 年']].concat(/^m\d+$/.test(draft.per||'')&&!['m1','m12'].includes(draft.per)?[[draft.per,draft.per.slice(1)+' 个月']]:[]).concat([['custom','自定义天数…']]).map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&!['d28','d30'].includes(draft.per))?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
  '<div class="items" id="fItems">'+itemRows(draft.items||[])+'</div>'+
@@ -560,7 +560,7 @@ $('#sGal').addEventListener('click',e=>{const c=e.target.closest('button');if(c)
 /* ---------- AI ---------- */
 const PROMPT=`你是一个记账助手。用户在西班牙生活，货币默认欧元。今天是 ${today()}。
 从输入（小票照片、付款截图、或一句话）中提取一笔账，只输出 JSON，不要任何其他文字：
-{"type":"expense"|"income","amount":数字(总额,欧元),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"d28"|"m1"|"m12"(这笔钱是否覆盖一段时间：手机话费/电话卡充值="d28"；地铁/公交月票、Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员等按月续费="m1"；年费="m12"；其他=""),
+{"type":"expense"|"income","amount":数字(总额,欧元),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"mon"|"d28"|"d30"|"dN"|"m1"|"m12"|"mN"(分摊：这笔钱要不要按天平均扣。一定要主动判断并填好，不要问用户。规则：手机话费/电话卡充值="d28"；地铁卡、公交卡、交通月票="d30"；房租="m1"；水费/电费/燃气/网费/宽带=账单覆盖的周期（看不出时按月 "m1"，双月账单 "m2"）；Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员、云存储等按月续费="m1"；年费、年度会员、保险按年="m12"；在外面吃的正餐和请客聚餐（餐厅、火锅、烤肉、自助、麦当劳等快餐、外卖大餐）="mon"（摊到本月每一天）；超市买菜、零食、咖啡奶茶、打车、普通购物、衣服电子产品等一次性消费=""；大件分期付款「分N期」="mN"；用户自己说了时长（如「这个月卡管 45 天」「分 3 个月」「摊到这个月」）以用户说的为准："d45"/"m3"/"mon"。收入一律=""),
 "items":[{"name":"小票上的原文(西语)","zh":"简洁中文名","qty":数量,"price":该行总价,"kind":"need"|"want"}]}
 规则：超市/餐厅/商店小票要逐行列出商品，把缩写还原成能看懂的中文（如 "LECHE ENTERA" -> "全脂牛奶"）；折扣行并入对应商品或忽略；不要把税、合计、找零当成商品。
 need=生活必需品（基本食材、日用品、交通、房租、药品等），want=欲望消费（零食、甜点、酒、奶茶、外卖大餐、衣服配饰、娱乐等），按常识判断。
@@ -593,7 +593,7 @@ function normalize(j,source){
  const e={id:uid(),type:j.type==='income'?'income':'expense',amount:+j.amount||0,what:String(j.what||''),merchant:j.merchant||'',category:j.category||'其他',date:/^\d{4}-\d\d-\d\d$/.test(j.date||'')?j.date:today(),note:source==='voice'&&/备注/.test(j._said||'')?String(j.note||''):'',kind:j.kind||'',source,
   items:Array.isArray(j.items)?j.items.filter(i=>i&&(i.name||i.zh)).map(i=>({name:String(i.name||''),zh:String(i.zh||''),qty:+i.qty||1,price:+i.price||0,kind:i.kind==='want'?'want':i.kind==='need'?'need':''})):[]};
  const cs=e.type==='income'?INCATS:CATS;if(!cs.includes(e.category))e.category=cs[cs.length-1];
- if(/^(d\d+|m1|m12|mon)$/.test(j.per||'')&&e.type!=='income')e.per=j.per;
+ if(/^(d\d+|m\d+|mon)$/.test(j.per||'')&&e.type!=='income')e.per=j.per;
  if(!e.amount&&e.items.length)e.amount=Math.round(e.items.reduce((a,i)=>a+i.price,0)*100)/100;
  return e;
 }
@@ -796,7 +796,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797434316';
+const APPV='1797434400';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
