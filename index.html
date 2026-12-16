@@ -201,6 +201,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .qq{position:absolute;top:-6px;right:-14px;font-size:12px;font-weight:700;color:#F6C44A;letter-spacing:.1em}
 @keyframes mbob{50%{transform:translateY(-3px)}}@keyframes mdizzy{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}@keyframes mspin{to{transform:rotate(360deg)}}
 .pmonth{font-size:12px;opacity:.65;margin-top:10px;text-align:center}
+.frcode{background:var(--bg2);border-radius:16px;padding:16px;margin-top:16px;text-align:center}.frcode small{color:var(--mute);font-size:13px}.frcode>b{display:block;font-size:34px;letter-spacing:.18em;margin:4px 0 2px}.frcode p{color:var(--mute);font-size:13px;line-height:1.6;margin:10px 0 0;text-align:left}.frcode .btnrow{margin-top:10px}.frcode .btn{flex:1}.frcode.bad{text-align:left}.frcode.bad>b{font-size:17px;letter-spacing:0}
 .frrow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--rule)}.frrow .av{width:30px;height:30px;border-radius:50%;background:#6B7FA8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}.frn{flex:1;min-width:0;display:flex;flex-direction:column}.frn small{color:var(--mute);font-size:12px}.frrow .btn{min-height:36px;padding:0 12px;font-size:13px}
 .authhero{display:flex;gap:12px;align-items:center;border-radius:16px;padding:12px;background:linear-gradient(135deg,#24201D,#3A2A20);color:#FFF8F2}.authhero.up{background:linear-gradient(135deg,#9E2E21,#D95338)}.authhero img{width:54px;height:54px;flex:none}.authhero b{display:block;font-size:16px}.authhero small{font-size:13px;opacity:.85;line-height:1.5}
 .authswitch{text-align:center;font-size:14px;color:var(--mute);margin-top:12px}.authswitch button{border:0;background:none;color:var(--red,#9E2E21);font-weight:700;font-size:14px;padding:6px}
@@ -545,7 +546,7 @@ async function token(){
 async function sbRest(path,opt){const t=await token();if(!t)throw{message:'请先登录'};opt=opt||{};
  const r=await fetch(SB.url+'/rest/v1/'+path,Object.assign({cache:'no-store'},opt,{headers:Object.assign({apikey:SB.key,Authorization:'Bearer '+t,'Content-Type':'application/json'},opt.headers||{})}));
  if(r.status===401)throw{message:'登录过期了，请重新登录'};
- if(!r.ok)throw{status:r.status,message:'云同步失败（'+r.status+'）'};
+ if(!r.ok){let b='';try{b=await r.text()}catch(e){}let c='';try{c=JSON.parse(b).code||''}catch(e){}throw{status:r.status,code:c,body:b.slice(0,300),message:'云同步失败（'+r.status+'）'}}
  const txt=await r.text();return txt?JSON.parse(txt):null}
 function canon(o){return JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v)}
 async function cloudSync(){
@@ -897,6 +898,7 @@ function goHome(){
  cur=new Date();cur.setDate(1);render();
 }
 function route(first){
+ const am=/^#add=([A-Za-z0-9]{4,8})$/.exec(location.hash);if(am){history.replaceState(null,'',location.pathname);setTimeout(()=>{pendAdd=am[1].toUpperCase();showView('set');setPage('friends');if(authed())refreshSocial();else{loginSheet();toast('先登录，再加好友')}},first?400:0);return}
  if(!first&&(location.hash==='#home'||location.hash==='#paste'))goHome();
  if(location.hash==='#paste'){$('#pasteBox').classList.add('hi');$('#pasteBox').scrollIntoView({block:'center'})}
 }
@@ -1257,7 +1259,7 @@ async function loadSocial(){if(!authed())return;await ensureProfile();
  if(ok.length){const sh=await sbRest('shares?select=user_id,payload&user_id=in.('+ok.join(',')+')')||[];sh.forEach(s=>social.shares[s.user_id]=s.payload||{})}
  const pf=poolFriend(),P=pf&&social.shares[pf.uid];if(P&&P.cur&&P.cur!==curCode()){const r=await rate(P.cur,curCode());if(r)social.fx[P.cur+curCode()]=r}
  saveSocial();await publishShare()}
-let socialBusy=false;async function refreshSocial(){if(socialBusy||!authed())return;socialBusy=true;try{await loadSocial();if($('#v-wish').classList.contains('on'))renderWish();friendsUI()}catch(e){console.log('social',e)}finally{socialBusy=false}}
+let socialBusy=false,socialErr=null,pendAdd='';async function refreshSocial(){if(socialBusy||!authed())return;socialBusy=true;socialErr=null;try{await loadSocial();if($('#v-wish').classList.contains('on'))renderWish()}catch(e){console.log('social',e);socialErr=e}finally{socialBusy=false;friendsUI()}}
 function poolState(){const f=poolFriend();if(!f)return null;const P=social.shares[f.uid]||{},k0=today(),m=k0.slice(0,7),nd=monDays(k0);
  const fx=P.cur&&P.cur!==curCode()?(social.fx[P.cur+curCode()]||1):1,mine=totalBudget()*(+settings.wantPct||10)/100,theirs=(+P.budget||0)*(+P.wantPct||10)/100*fx,daily=(mine+theirs)/nd;
  let carry=0,res=null,mm=0,mt=0;const pc=P.month===m?(P.cards||{}):{};
@@ -1285,12 +1287,21 @@ function renderPool(){const S=poolState();if(!S)return '';const tot=S.avail,used
 function poolWarn(e){if(!e||e.type==='income'||e.date!==today())return;const S=poolState();if(S&&S.left<0&&nwSplit(e).want>0)setTimeout(()=>toast('欲望池已经空了，这笔算超支，明天你们俩都少花'),400)}
 function friendsUI(){const box=$('#friends');if(!box)return;box.hidden=!authed();if(!authed())return;
  const me=social.me,fr=social.friends;
- box.innerHTML='<div class="acrow fr"><div class="acwho"><b>好友</b><small>'+(me?'我的好友码 <span class="num" style="letter-spacing:.12em">'+esc(me.code)+'</span>':'连上网就有好友码')+'</small></div><button class="btn" id="frAdd">加好友</button></div>'+
+ const E=socialErr,noTbl=E&&(E.status===404||/PGRST20|42P01|42883|does not exist|schema cache/.test((E.code||'')+(E.body||'')));
+ box.innerHTML=(me?'<div class="frcode"><small>我的好友码</small><b class="num">'+esc(me.code)+'</b><div class="btnrow"><button class="btn" id="frCopy">复制</button><button class="btn pri" id="frShare">发给好友</button></div><p>对方点你发的链接就能直接加你；或者把码告诉 TA，在下面「加好友」里输入。</p></div>'
+  :noTbl?'<div class="frcode bad"><b>好友功能的数据表还没建</b><p>到 Supabase 后台 → SQL Editor → New query，把仓库里 supabase/social.sql 的全部内容粘进去，点 Run。运行完回来点「重试」，就会生成你的好友码。</p><div class="btnrow"><button class="btn pri" id="frRetry">重试</button></div></div>'
+  :E?'<div class="frcode bad"><b>没拿到好友码</b><p>'+esc(E.message||'网络出错了')+(E.code?'（'+esc(E.code)+'）':'')+'</p><div class="btnrow"><button class="btn pri" id="frRetry">重试</button></div></div>'
+  :'<div class="frcode"><small>我的好友码</small><b class="num" style="opacity:.4">······</b><p>正在生成…</p></div>')+
+  '<div class="acrow fr"><div class="acwho"><b>好友</b><small>'+(fr.length?fr.length+' 位':'输入对方的好友码来加')+'</small></div><button class="btn" id="frAdd">加好友</button></div>'+
   fr.map(f=>{const A=(social.shares[f.uid]||{}).avatar;return '<div class="frrow"><span class="av">'+(A?'<img src="'+esc(A)+'" alt="">':esc((f.name||'友').slice(0,1)))+'</span><span class="frn">'+esc(f.name)+(f.status!=='ok'?'<small>'+(f.dir==='in'?'想加你为好友':'等 TA 同意')+'</small>':f.pool?'<small>欲望池开着</small>':'')+'</span>'+
    (f.status!=='ok'&&f.dir==='in'?'<button class="btn pri" data-acc="'+f.id+'">同意</button>':'')+(f.status==='ok'?'<button class="btn" data-pool="'+f.id+'">'+(f.pool?'关欲望池':'开欲望池')+'</button>':'')+'<button class="btn ghost" data-del="'+f.id+'">✕</button></div>'}).join('')+
   (poolFriend()?'<label class="f">我每月放进欲望池（预算的 %）<input id="wantPct" type="number" inputmode="numeric" min="0" max="100" value="'+(+settings.wantPct||10)+'"></label>':'')+
   '';
- $('#frAdd').onclick=addFriendSheet;
+ $('#frAdd').onclick=()=>addFriendSheet();if($('#frRetry'))$('#frRetry').onclick=()=>{socialErr=null;friendsUI();refreshSocial()};
+ if(me){const link=location.origin+location.pathname+'#add='+me.code,txt='来一拍记账加我好友吧，好友码 '+me.code+'，点这里直接加：'+link;
+  $('#frCopy').onclick=()=>navigator.clipboard.writeText(me.code).then(()=>toast('好友码已复制')).catch(()=>toast('复制失败'));
+  $('#frShare').onclick=()=>{if(navigator.share)navigator.share({title:'一拍记账',text:txt}).catch(()=>{});else navigator.clipboard.writeText(txt).then(()=>toast('邀请链接已复制，发给好友吧')).catch(()=>toast('复制失败'))}}
+ if(pendAdd&&me){const c=pendAdd;pendAdd='';setTimeout(()=>addFriendSheet(c),300)}
  setUI();
  box.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>frDo(()=>sbRest('friends?id=eq.'+b.dataset.acc,{method:'PATCH',body:JSON.stringify({status:'ok'})}),'加好了'));
  box.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{const f=fr.find(x=>x.id===b.dataset.pool),on=!f.pool;if(on&&poolFriend())return toast('一次只能和一个人开欲望池');
@@ -1299,7 +1310,7 @@ function friendsUI(){const box=$('#friends');if(!box)return;box.hidden=!authed()
  if($('#wantPct'))$('#wantPct').onchange=()=>{settings.wantPct=Math.max(0,Math.min(100,+$('#wantPct').value||0));saveLocal();publishShare().catch(()=>{});toast('改好了')};
  if($('#myName'))$('#myName').onchange=()=>{const n=$('#myName').value.trim().slice(0,12);social.me.name=n;saveSocial();sbRest('profiles?user_id=eq.'+auth.uid,{method:'PATCH',body:JSON.stringify({name:n})}).then(()=>toast('昵称改好了')).catch(e=>toast(e.message))}}
 async function frDo(fn,ok){try{await fn();toast(ok);await refreshSocial()}catch(e){toast((e&&e.message)||'出错了')}}
-function addFriendSheet(){openSheet('<h3>加好友</h3><label class="f">对方的好友码<input id="frCode" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="8" placeholder="6 位"></label><div class="btnrow"><button class="btn pri" id="frGo">发送请求</button></div>'+(social.me?'<div class="tip">把你的好友码 <b class="num">'+esc(social.me.code)+'</b> 发给对方也行</div>':''));
+function addFriendSheet(pre){openSheet('<h3>加好友</h3><label class="f">对方的好友码<input id="frCode" value="'+esc(pre||'')+'" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="8" placeholder="6 位"></label><div class="btnrow"><button class="btn pri" id="frGo">发送请求</button></div>'+(social.me?'<div class="tip">把你的好友码 <b class="num">'+esc(social.me.code)+'</b> 发给对方也行</div>':''));
  $('#frGo').onclick=async()=>{const c=$('#frCode').value.trim().toUpperCase();if(c.length<4)return toast('好友码不对');if(social.me&&c===social.me.code)return toast('这是你自己的码');
   try{const r=await sbRest('rpc/find_code',{method:'POST',body:JSON.stringify({c})});if(!r||!r[0])return toast('没找到这个好友码');
    if(social.friends.some(f=>f.uid===r[0].user_id))return toast('已经加过了');
@@ -1372,7 +1383,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797452614';
+const APPV='1797452821';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
