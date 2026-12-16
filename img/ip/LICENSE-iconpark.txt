@@ -1,0 +1,6 @@
+Most icons here are generated from IconPark (https://github.com/bytedance/IconPark),
+Copyright ByteDance, licensed under the Apache License 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). Colors and stroke width were changed.
+Icons not in IconPark (beef, pork, potato, onion, mushroom, broccoli, cucumber, grape,
+strawberry, sausage, pizza, dumpling, coffee, chips, energy, wine, toothbrush, tissue,
+shoe, box, soap, bike, fuel, bag, coins) were drawn for this app in the same style.
