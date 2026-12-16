@@ -735,25 +735,25 @@ function game(s,B){
  let consumed=0,consumedBefore=0,reserved=0,precommit=0,usedToday=0;
  keys.forEach(k=>{if(nowK&&k<=nowK){const v=dayTot(k);consumed+=v;if(k<nowK)consumedBefore+=v}
   else mine.forEach(e=>{if(e.date<=(nowK||'0'))reserved+=Math.max(0,share(e,k))})});
- const hp=B-consumed,free=hp-reserved,p=hp/B;
+ const hp=B-consumed,free=hp-reserved,p=free/B;
  // HP bar
  const recent=mine.filter(e=>e.date===tk&&e.type!=='income').sort((a,b)=>(b.ts||0)-(a.ts||0))[0];
- const lastHit=isCur&&recent?share(recent,tk):0,seg=B/12;
- let cells='';for(let i=0;i<12;i++){const lo=i*seg,c=v=>Math.max(0,Math.min(1,(v-lo)/seg));const f=c(free),r=c(hp)-f,g=c(hp+lastHit)-c(hp);
-  cells+='<i><b style="width:'+f*100+'%"></b><s style="left:'+f*100+'%;width:'+r*100+'%"></s><u style="left:'+(f+r)*100+'%;width:'+g*100+'%"></u></i>'}
+ const lastHit=isCur&&recent&&!recent.wishId?+recent.amount||0:0,seg=B/12;
+ let cells='';for(let i=0;i<12;i++){const lo=i*seg,c=v=>Math.max(0,Math.min(1,(v-lo)/seg));const f=c(free),r=c(hp)-f,g=Math.min(1-f,c(free+lastHit)-c(free));
+  cells+='<i><b style="width:'+f*100+'%"></b><s style="left:'+f*100+'%;width:'+r*100+'%"></s><u style="left:'+f*100+'%;width:'+g*100+'%"></u></i>'}
  const D=isDayNow(),W_HP=D?'日光':'月华',W_ST=D?'今日晴光':'今夜月光';if(SKY)SKY.f=Math.max(0,Math.min(1,p));
  const T=(D?STIERS:TIERS).find(x=>p>=x[0]);
  $('#hTier').innerHTML=(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p)))+'<span>'+T[1]+'</span>';
- let h='<div class="hrow"><span class="mono">'+(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p))).replace('<svg','<svg class="gi"')+W_HP+' '+Math.round(Math.max(0,hp))+'/'+Math.round(B)+(lastHit>0?' <span style="color:#FFD3A0">−'+lastHit.toFixed(2)+'</span>':'')+'</span><span>'+(hp<0?'超支 '+eur(-hp):'还剩 '+eur(hp))+'</span></div>'+
-  '<div id="hpBar" class="hp'+(hp<0?' dead':'')+'">'+cells+'</div>'+
-  (reserved>0.005?'<div class="hrow" style="opacity:.85;font-size:12px"><span>斜纹 = '+(D?'每天预支':'月相预支')+'的部分 '+eur(reserved)+'</span></div>':'');
+ let h='<div class="hrow"><span class="mono">'+(D?SUNI(Math.max(0,p)):MOON(Math.max(0,p))).replace('<svg','<svg class="gi"')+W_HP+' '+Math.round(Math.max(0,free))+'/'+Math.round(B)+(lastHit>0?' <span style="color:#FFD3A0">−'+lastHit.toFixed(2)+'</span>':'')+'</span><span>'+(free<0?'超支 '+eur(-free):'还能花 '+eur(free))+'</span></div>'+
+  '<div id="hpBar" class="hp'+(free<0?' dead':'')+'">'+cells+'</div>'+
+  (reserved>0.005?'<div class="hrow" style="opacity:.85;font-size:12px"><span>斜纹 = 已经付了、按天摊到后面的 '+eur(reserved)+'</span></div>':'');
  // stamina (only current month)
  if(isCur){const left=nd-(+tk.slice(8))+1;
   mine.forEach(e=>{if(e.date<tk)keys.forEach(k=>{if(k>=tk)precommit+=Math.max(0,share(e,k))})});
   const A=B-consumedBefore-precommit,allow=A/left;
   usedToday=mine.filter(e=>e.date===tk).reduce((a,e)=>a+share(e,tk),0);
   const rest=allow-usedToday,over=rest<0,tom=left>1?free/(left-1):0;
-  h+='<div class="sp">'+GI.bolt+'<div class="mid"><div class="hrow"><b>'+W_ST+'</b><span>'+(hp<0?'<span class="debuff">'+W_HP+'耗尽</span>':over?'<span class="debuff">'+(D?'日珥喷发':'夜色太深')+'</span>':'还能花')+'</span></div>'+
+  h+='<div class="sp">'+GI.bolt+'<div class="mid"><div class="hrow"><b>'+W_ST+'</b><span>'+(free<0?'<span class="debuff">'+W_HP+'耗尽</span>':over?'<span class="debuff">'+(D?'日珥喷发':'夜色太深')+'</span>':'还能花')+'</span></div>'+
    '<div class="bar2"><i style="width:'+Math.max(0,Math.min(1,allow>0?rest/allow:0))*100+'%;background:#FFF8F2"></i>'+(over?'<i style="width:100%;background:#FF8A4C"></i>':'')+'</div>'+
    '<div class="hrow" style="margin-top:3px;opacity:.85;font-size:12px"><span>'+(allow>0?'今天额度 '+eur(allow)+' · 已花 '+eur(Math.max(0,usedToday)):'本月'+W_HP+'用完了')+'</span><span>'+(left>1&&allow>0?'明天 '+eur(Math.max(0,tom)):'')+'</span></div></div>'+
    '<span class="v">'+(over?'−'+eur(-rest):eur(rest))+'</span></div>'}
@@ -762,14 +762,14 @@ function game(s,B){
  h+='<div class="demon"><span class="mono">云翳 <span class="clouds">'+[0,1,2,3].map(i=>CLOUDI(i<lit)).join('')+'</span></span>'+(tg?'<span class="debuff">'+(D?DEBD:DEB)[lv]+'</span>':'<span style="font-size:12px;opacity:.8">还没有标记必需/欲望</span>')+'</div>'+
   '<div class="buffs"><span>'+GI.bowl+'必需 '+eur(s.need)+'</span><span>'+GI.demon+'欲望 '+eur(s.want)+'</span>'+(tg?'<span>欲望占 '+Math.round(r*100)+'%</span>':'')+'</div>';
  const le=mine.filter(e=>e.date.slice(0,7)===keys[0].slice(0,7)).sort((a,b)=>(b.date+String(b.ts||0)).localeCompare(a.date+String(a.ts||0)))[0];
- if(le)h+='<div class="clog">'+(le.type==='income'?GI.heal+esc(titleOf(le))+(le.category==='退款'?' 回'+W_HP+' ':' 收入 +')+eur(+le.amount)+(le.category==='退款'?'':'（不算进预算）'):le.per?GI.burst+esc(titleOf(le))+' '+(D?'每天预支 ':'月相预支 ')+eur(le.amount/perDays(le))+'/天 · '+perDays(le)+' 天':(hp<0?GI.skull:GI.burst)+esc(titleOf(le))+(D?' 耗去 ':' 吞去 ')+eur(+le.amount)+' '+W_HP)+'</div>';
+ if(le)h+='<div class="clog">'+(le.type==='income'?GI.heal+esc(titleOf(le))+(le.category==='退款'?' 回'+W_HP+' ':' 收入 +')+eur(+le.amount)+(le.category==='退款'?'':'（不算进预算）'):le.per?GI.burst+esc(titleOf(le))+' '+(D?'每天预支 ':'月相预支 ')+eur(le.amount/perDays(le))+'/天 · '+perDays(le)+' 天':(free<0?GI.skull:GI.burst)+esc(titleOf(le))+(D?' 耗去 ':' 吞去 ')+eur(+le.amount)+' '+W_HP)+'</div>';
  $('#hGame').innerHTML=h;
  const key=keys[0].slice(0,7)+'|'+cb;
- if(key===lastKey&&lastHP!=null&&Math.abs(hp-lastHP)>.005){const d=hp-lastHP,hero=document.querySelector('header.hero'),bar=$('#hpBar');
+ if(key===lastKey&&lastHP!=null&&Math.abs(free-lastHP)>.005){const d=free-lastHP,hero=document.querySelector('header.hero'),bar=$('#hpBar');
   if(d<0&&bar){bar.classList.remove('shake');void bar.offsetWidth;bar.classList.add('shake')}
   if(hero&&bar){const f=document.createElement('div');f.className='hfloat'+(d>0?' up':'');f.textContent=(d<0?'−'+eur(-d)+(D?' 日光渐弱':' 被吞去'):'+'+eur(d)+(D?' 回日光':' 回月光'));
    f.style.top=(bar.getBoundingClientRect().top-hero.getBoundingClientRect().top-24)+'px';hero.appendChild(f);setTimeout(()=>f.remove(),1900)}}
- lastHP=hp;lastKey=key;
+ lastHP=free;lastKey=key;
 }
 let cuRaf=0,cuVal=null;
 function countUp(el,to){if(cuVal==null||matchMedia('(prefers-reduced-motion:reduce)').matches){cuVal=to;el.textContent=eur(to);return}
@@ -1462,7 +1462,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797462671';
+const APPV='1797462951';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
