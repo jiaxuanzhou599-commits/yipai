@@ -782,7 +782,9 @@ $('#exportBtn').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(entrie
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
 /* ---------- boot ---------- */
-loadLocal();books();render();
+loadLocal();books();
+if(!settings.perMonMig){let n=0;entries.forEach(e=>{if(e.type!=='income'&&e.date>='2026-12-16'&&/^m(12|24|36)$/.test(e.per||'')){e.per='mon';if(e.perAlt)e.perAlt={need:'mon',want:'mon'};e.mt=Date.now();n++}});settings.perMonMig=1;saveLocal();if(n){setTimeout(()=>{toast('已把今天 '+n+' 笔摊成一年的账改成「本月每一天」');try{syncSoon()}catch(e){}},1500)}}
+render();
 function setupCode(){return 'YP1:'+btoa(unescape(encodeURIComponent(JSON.stringify({k:settings.apiKey||'',g:settings.ghToken||''}))))}
 function applySetup(t){const m=String(t||'').match(/YP1:([A-Za-z0-9+\/=]+)/);if(!m)return false;let j;try{j=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch(e){return false}
  if(j.k)settings.apiKey=j.k;if(j.g){settings.ghToken=j.g;settings.gistId=''}saveLocal();$('#apiKey').value=settings.apiKey||'';$('#ghToken').value=settings.ghToken||'';toast('设置好了');if(settings.ghToken)sync();setupBanner();return true}
@@ -803,7 +805,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797439183';
+const APPV='1797439262';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
