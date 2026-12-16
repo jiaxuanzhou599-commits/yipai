@@ -313,10 +313,10 @@ body.inset nav.tabs{display:none}
 .cyc{display:flex;align-items:center;gap:12px;width:100%;background:var(--bg2);border:0;border-radius:14px;padding:12px 14px;margin-top:10px;text-align:left;color:var(--ink)}
 .cyc .st{flex:1;min-width:0;display:flex;flex-direction:column}.cyc .st small{color:var(--mute);font-size:12px}.cyc.end{opacity:.55}
 .cyc .bar{height:4px;border-radius:2px;background:var(--rule);margin-top:6px;overflow:hidden}.cyc .bar i{display:block;height:100%;background:var(--teal)}
-.crop{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:8px auto 0;overflow:hidden;border-radius:16px;background:#111;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.crop{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:8px auto 0;overflow:hidden;border-radius:16px;background:#F7F3EC;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
 .crop::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.9);pointer-events:none}
-.czoom{display:flex;align-items:center;gap:10px;margin:14px auto 0;width:min(300px,80vw);color:var(--mute)}.czoom input{flex:1;accent-color:var(--teal)}
+.czoom{display:flex;align-items:center;gap:10px;margin:14px auto 0;width:min(300px,80vw);color:var(--mute)}.csl{flex:1;position:relative;height:44px;touch-action:none;cursor:pointer}.csl b{position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:var(--rule)}.csl i{position:absolute;top:10px;width:24px;height:24px;margin-left:-12px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);border:2px solid var(--teal)}
 </style>
 </head>
 <body>
@@ -1061,7 +1061,7 @@ function myName(){let n='';try{n=(social.me&&social.me.name)||''}catch(e){}retur
 function avInner(){return settings.avatar?'<img src="'+esc(settings.avatar)+'" alt="">':esc((myName()||'我').slice(0,1).toUpperCase())}
 function homeAv(){const b=$('#hAv');if(b)b.innerHTML=avInner()}
 function profUI(){const box=$('#prof');if(!box)return;const on=authed();
- box.innerHTML='<button class="pa" id="pAv" aria-label="换头像">'+avInner()+'<i><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.3"/></svg></i></button><input type="file" id="avF" accept="image/*" hidden>'+
+ box.innerHTML='<button class="pa" id="pAv" aria-label="换头像">'+avInner()+'</button><input type="file" id="avF" accept="image/*" hidden>'+
   (on?'<button class="pw" id="pName"><b>'+esc(myName()||'我')+'</b><small>'+esc(auth.email||'')+'</small></button>'
      :'<div class="pw"><b>未登录</b><small>账本只存在这台手机</small></div>'+(sbOn()?'<button class="btn pri" id="pIn">登录</button>':''));
  $('#pAv').onclick=()=>$('#avF').click();$('#avF').onchange=()=>{const f=$('#avF').files[0];$('#avF').value='';if(f)cropSheet(f)};
@@ -1071,12 +1071,12 @@ function nameSheet(){if(!authed())return;openSheet('<h3>昵称</h3><label class=
  $('#nmGo').onclick=()=>{const n=$('#nmIn').value.trim().slice(0,12);if(!n)return toast('写个名字吧');if(!social.me)return toast('连上网再改');social.me.name=n;saveSocial();closeSheet(false);profUI();
   sbRest('profiles?user_id=eq.'+auth.uid,{method:'PATCH',body:JSON.stringify({name:n})}).then(()=>{toast('昵称改好了');publishShare().catch(()=>{})}).catch(e=>toast(e.message))}}
 function cropSheet(file){const url=URL.createObjectURL(file);
- openSheet('<h3>选头像</h3><p class="lead" style="text-align:center;margin-top:0">拖动照片、调大小，圆圈里就是头像</p><div class="crop" id="crBox"><img id="crImg" alt=""></div><div class="czoom"><span>－</span><input type="range" id="crZ" min="1" max="4" step="0.01" value="1"><span>＋</span></div><div class="btnrow"><button class="btn" id="crNo">取消</button><button class="btn pri" id="crOk">用这张</button></div>');
+ openSheet('<h3>选头像</h3><p class="lead" style="text-align:center;margin-top:0">拖动照片、调大小，圆圈里就是头像</p><div class="crop" id="crBox"><img id="crImg" alt=""></div><div class="czoom"><span>－</span><div class="csl" id="crZ"><b></b><i></i></div><span>＋</span></div><div class="btnrow"><button class="btn" id="crNo">取消</button><button class="btn pri" id="crOk">用这张</button></div>');
  onClose=()=>URL.revokeObjectURL(url);
- const box=$('#crBox'),img=$('#crImg');let W=0,H=0,V=0,base=1,z=1,x=0,y=0;const pts=new Map();let pinch=null;
- const clamp=()=>{const k=base*z,w=W*k,h=H*k;x=Math.min(0,Math.max(V-w,x));y=Math.min(0,Math.max(V-h,y));img.style.transform='translate('+x+'px,'+y+'px) scale('+k+')'};
- const zoomTo=(nz,cx,cy)=>{nz=Math.max(1,Math.min(4,nz));const k0=base*z,k1=base*nz;x=cx-(cx-x)*k1/k0;y=cy-(cy-y)*k1/k0;z=nz;$('#crZ').value=z;clamp()};
- img.onload=()=>{W=img.naturalWidth;H=img.naturalHeight;V=box.clientWidth;base=V/Math.min(W,H);img.style.width=W+'px';img.style.height=H+'px';x=(V-W*base)/2;y=(V-H*base)/2;clamp()};
+ const box=$('#crBox'),img=$('#crImg');let W=0,H=0,V=0,base=1,z=1,x=0,y=0,zmin=.5;const ZMAX=4;const pts=new Map();let pinch=null;
+ const thumb=()=>{const t=$('#crZ i');if(t)t.style.left=(Math.log(z/zmin)/Math.log(ZMAX/zmin)*100)+'%'};const clamp=()=>{const k=base*z,w=W*k,h=H*k;x=Math.min(Math.max(0,V-w),Math.max(Math.min(0,V-w),x));y=Math.min(Math.max(0,V-h),Math.max(Math.min(0,V-h),y));img.style.transform='translate('+x+'px,'+y+'px) scale('+k+')';thumb()};
+ const zoomTo=(nz,cx,cy)=>{nz=Math.max(zmin,Math.min(ZMAX,nz));const k0=base*z,k1=base*nz;x=cx-(cx-x)*k1/k0;y=cy-(cy-y)*k1/k0;z=nz;clamp()};
+ img.onload=()=>{W=img.naturalWidth;H=img.naturalHeight;V=box.clientWidth;base=V/Math.min(W,H);zmin=Math.min(W,H)/Math.max(W,H)*.5;img.style.width=W+'px';img.style.height=H+'px';x=(V-W*base)/2;y=(V-H*base)/2;clamp()};
  img.onerror=()=>{closeSheet(false);toast('这张图读不了')};img.src=url;
  box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z}}};
  box.onpointermove=e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),r=box.getBoundingClientRect();pts.set(e.pointerId,[e.clientX,e.clientY]);
@@ -1084,10 +1084,10 @@ function cropSheet(file){const url=URL.createObjectURL(file);
   else if(pts.size===1){x+=e.clientX-o[0];y+=e.clientY-o[1];clamp()}};
  box.onpointerup=box.onpointercancel=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};
  box.onwheel=e=>{e.preventDefault();const r=box.getBoundingClientRect();zoomTo(z*(e.deltaY<0?1.08:1/1.08),e.clientX-r.left,e.clientY-r.top)};
- $('#crZ').oninput=()=>zoomTo(+$('#crZ').value,V/2,V/2);
+ const sl=$('#crZ');let sd=false;const slz=e=>{const r=sl.getBoundingClientRect(),f=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));zoomTo(zmin*Math.pow(ZMAX/zmin,f),V/2,V/2)};sl.onpointerdown=e=>{sd=true;sl.setPointerCapture(e.pointerId);slz(e)};sl.onpointermove=e=>{if(sd)slz(e)};sl.onpointerup=sl.onpointercancel=()=>{sd=false};
  $('#crNo').onclick=()=>closeSheet();
  $('#crOk').onclick=()=>{if(!W)return;const k=base*z,c=document.createElement('canvas');c.width=c.height=200;
-  c.getContext('2d').drawImage(img,-x/k,-y/k,V/k,V/k,0,0,200,200);
+  const cx=c.getContext('2d'),q=200/V;cx.fillStyle='#F7F3EC';cx.fillRect(0,0,200,200);cx.drawImage(img,x*q,y*q,W*k*q,H*k*q);
   settings.avatar=c.toDataURL('image/jpeg',.85);settings.avatarMt=Date.now();saveLocal();syncSoon();if(authed())publishShare().catch(()=>{});closeSheet();profUI();toast('头像换好了')}}
 function setUI(){try{profUI()}catch(e){}
  const on=authed(),bk=curBook(),fr=(()=>{try{return social.friends}catch(e){return []}})();
@@ -1372,7 +1372,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797452133';
+const APPV='1797452614';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
