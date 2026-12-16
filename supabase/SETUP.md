@@ -30,3 +30,4 @@
    - 名字填 `logo`，把 `functions/logo/index.ts` 全部粘进去 → Deploy
    - 同样把 **Verify JWT** 关掉
    - 不用再加密钥：它用的 `DEEPSEEK_API_KEY` 就是上面第 4 步那个
+9. **SQL Editor** → New query → 把 `feedback.sql` 全部粘进去 → **Run**。（「设置 → 反馈与报错」提交的内容存到 `feedback` 表，在 Table Editor 里看）
