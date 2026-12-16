@@ -284,12 +284,45 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .paste{}#pasteBox{margin:10px 16px 0;border:1.5px dashed var(--rule);border-radius:14px;padding:12px;font-size:14px;color:var(--mute);text-align:center;min-height:44px;caret-color:transparent}
 #pasteBox.hi{border-color:var(--teal);color:var(--ink)}
 .preview{width:100%;max-height:180px;object-fit:contain;border-radius:12px;background:var(--bg2);margin-top:10px}
+
+/* settings (iCost-style) */
+.hav{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(255,248,242,.7);background:#D95338;color:#FFF8F2;font-weight:700;font-size:15px;padding:0;overflow:hidden;flex:none;display:grid;place-items:center;margin-left:4px}.hav img{width:100%;height:100%;object-fit:cover}
+.top .mon{margin-left:auto}
+body.inset nav.tabs{display:none}
+.setbar{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:52px 1fr 52px;align-items:center;background:var(--bg);padding:env(safe-area-inset-top) 4px 0;min-height:52px;border-bottom:1px solid var(--rule)}
+.setbar b{text-align:center;font-size:17px}.sback{background:none;border:0;color:var(--teal);font-size:30px;min-width:48px;min-height:48px;line-height:1}
+.spg{display:none;padding-bottom:40px}.spg.on{display:block;animation:spin .25s ease}
+@keyframes spin{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+.prof{display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:16px;background:var(--bg2);border-radius:18px}
+.prof .pa{width:68px;height:68px;border-radius:50%;background:#D95338;color:#fff;font-size:26px;font-weight:700;display:grid;place-items:center;overflow:hidden;border:0;padding:0;flex:none;position:relative}
+.prof .pa img{width:100%;height:100%;object-fit:cover}.prof .pa i{position:absolute;right:0;bottom:0;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-style:normal;font-size:12px;display:grid;place-items:center;border:2px solid var(--bg2)}
+.prof .pw{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;background:none;border:0;text-align:left;padding:0;color:var(--ink)}
+.prof .pw b{font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prof .pw small{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prof .btn{min-height:40px;padding:0 14px}
+.sgrp{background:var(--bg2);border-radius:16px;margin-top:14px;overflow:hidden}
+.sgh{font-size:13px;color:var(--mute);margin:20px 4px -6px}
+.srow{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px 14px;background:none;border:0;text-align:left;color:var(--ink);font-size:16px;position:relative}
+.srow+.srow::before{content:'';position:absolute;top:0;left:56px;right:0;border-top:1px solid var(--rule)}
+.srow .si{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}.srow .si svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.srow .st{flex:1;min-width:0;display:flex;flex-direction:column}.srow .st small{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .sv{color:var(--mute);font-size:14px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .ch{color:var(--mute);font-style:normal;font-size:20px;opacity:.6}
+.srow select{appearance:none;-webkit-appearance:none;border:0;background:none;color:var(--mute);font-size:15px;text-align:right;padding:8px 0;direction:rtl}
+.ver{text-align:center;color:var(--mute);font-size:12px;margin-top:22px}
+.spg .lead{color:var(--mute);font-size:14px;margin:16px 2px 0;line-height:1.6}
+.cyc{display:flex;align-items:center;gap:12px;width:100%;background:var(--bg2);border:0;border-radius:14px;padding:12px 14px;margin-top:10px;text-align:left;color:var(--ink)}
+.cyc .st{flex:1;min-width:0;display:flex;flex-direction:column}.cyc .st small{color:var(--mute);font-size:12px}.cyc.end{opacity:.55}
+.cyc .bar{height:4px;border-radius:2px;background:var(--rule);margin-top:6px;overflow:hidden}.cyc .bar i{display:block;height:100%;background:var(--teal)}
+.crop{position:relative;width:min(300px,80vw);aspect-ratio:1;margin:8px auto 0;overflow:hidden;border-radius:16px;background:#111;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.crop img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;pointer-events:none}
+.crop::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.9);pointer-events:none}
+.czoom{display:flex;align-items:center;gap:10px;margin:14px auto 0;width:min(300px,80vw);color:var(--mute)}.czoom input{flex:1;accent-color:var(--teal)}
 </style>
 </head>
 <body>
 <div id="v-home" class="view on">
 <header class="hero"><div class="skybg" id="skyBg"></div><div class="scrim"></div><div class="wrap">
- <div class="top"><button class="bookbtn" id="bookBtn"><span id="bookName">日常</span><i>▾</i></button><div class="mon"><button id="mPrev" aria-label="上个月">‹</button><span id="mLabel"></span><button id="mNext" aria-label="下个月">›</button></div></div>
+ <div class="top"><button class="bookbtn" id="bookBtn"><span id="bookName">日常</span><i>▾</i></button><div class="mon"><button id="mPrev" aria-label="上个月">‹</button><span id="mLabel"></span><button id="mNext" aria-label="下个月">›</button></div><button class="hav" id="hAv" aria-label="设置">我</button></div>
  <div class="tier" id="hTier"></div>
  <div class="sub">本月支出</div>
  <div class="big num" id="hSpent">€0.00</div>
@@ -335,27 +368,47 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 </div>
 
 <div id="v-set" class="view">
+<div class="setbar"><button class="sback" id="setBack" aria-label="返回">‹</button><b id="setTitle">设置</b><span></span></div>
 <div class="wrap"><main>
- <h2 style="margin-top:18px">设置</h2>
+<section class="spg on" data-p="main" data-t="设置">
+ <div class="prof" id="prof"></div>
+ <div class="sgrp"><button class="srow" data-go="acct"><span class="si" style="background:#9E2E21"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></svg></span><span class="st">账号与云同步<small id="rAcct"></small></span><i class="ch">›</i></button><button class="srow" data-go="friends"><span class="si" style="background:#C9901F"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2.5 20c1-3.6 3.5-5.5 6.5-5.5s5.5 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14.2c2.4.2 4 1.8 4.6 4.8"/></svg></span><span class="st">好友与欲望池<small id="rFr"></small></span><i class="ch">›</i></button></div>
+ <div class="sgrp"><button class="srow" data-go="book"><span class="si" style="background:#4F7A5A"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg></span><span class="st">账本与预算</span><span class="sv" id="rBook"></span><i class="ch">›</i></button><button class="srow" data-go="cycle"><span class="si" style="background:#5F739C"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15"/><path d="M4 20v-5h5"/></svg></span><span class="st">周期账单</span><span class="sv" id="rCyc"></span><i class="ch">›</i></button><label class="srow"><span class="si" style="background:#C2683D"><svg viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg></span><span class="st">心愿每晚结算</span><select id="settleSel"><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select><i class="ch">›</i></label><button class="srow" data-go="ai"><span class="si" style="background:#3A302B"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m12 8 1.3 2.7L16 12l-2.7 1.3L12 16l-1.3-2.7L8 12l2.7-1.3z"/></svg></span><span class="st">智能记账</span><span class="sv" id="rAi"></span><i class="ch">›</i></button></div>
+ <div class="sgrp"><button class="srow" id="exportBtn"><span class="si" style="background:#8A7E75"><svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></span><span class="st">账单导出</span><i class="ch">›</i></button><button class="srow" id="importBtn"><span class="si" style="background:#8A7E75"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4 14v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg></span><span class="st">账单导入</span><i class="ch">›</i></button></div>
+ <div class="sgrp"><button class="srow" id="guideBtn"><span class="si" style="background:#9E2E21"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span><span class="st">新手指南</span><i class="ch">›</i></button><button class="srow" data-go="help"><span class="si" style="background:#8A7E75"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.4"/><path d="M12 17h.01"/></svg></span><span class="st">帮助</span><i class="ch">›</i></button></div>
+ <p class="ver" id="verTxt">一拍记账</p>
+</section>
+<section class="spg" data-p="acct" data-t="账号与云同步">
  <div id="acct" hidden></div>
+ <p class="lead noacct" id="noSbTip">没登录时，可以用 GitHub 同步密钥在几台手机之间同步。</p>
+ <label class="f noacct">同步密钥 <span id="syncTip"></span><input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
+ <div class="btnrow noacct"><button class="btn" id="copySetup">复制设置码</button><button class="btn" id="pasteSetup">粘贴设置码</button></div>
+</section>
+<section class="spg" data-p="friends" data-t="好友与欲望池">
  <div id="friends" hidden></div>
+ <div id="frNo"><p class="lead">登录后会有自己的好友码。加上好友，就能一起开欲望池、一起攒心愿。</p><div class="btnrow"><button class="btn pri" id="frLogin">登录 / 注册</button></div></div>
+</section>
+<section class="spg" data-p="book" data-t="账本与预算">
  <label class="f"><span id="budgetLbl">每月预算（€）</span><input id="budget" type="number" inputmode="decimal" min="0" step="10"></label>
  <label class="f">币种<select id="curSel">
 </select></label>
- <label class="f">心愿每晚结算<select id="settleSel"><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label>
+ <div class="btnrow"><button class="btn" id="bookMgr">切换 / 新建账本</button></div>
+</section>
+<section class="spg" data-p="cycle" data-t="周期账单"><p class="lead">话费、月票、订阅、房租这类管一段时间的花销，会按天分摊。点一笔可以改。</p><div id="cycList"></div></section>
+<section class="spg" data-p="ai" data-t="智能记账">
+ <p class="lead" id="aiTip"></p>
  <label class="f"><span id="keyLbl">DeepSeek 密钥</span><input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…"></label>
- <label class="f noacct">同步密钥 <span id="syncTip"></span><input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
- <div class="btnrow noacct"><button class="btn" id="copySetup">复制设置码</button><button class="btn" id="pasteSetup">粘贴设置码</button></div>
- <div class="btnrow" style="margin-top:10px"><button class="btn" id="exportBtn">备份数据</button><button class="btn" id="importBtn">导入数据</button></div>
- <details class="help"><summary>帮助 ›</summary>
-  <p><b>DeepSeek 密钥</b>：platform.deepseek.com → 充值 → API keys → 创建。</p>
+</section>
+<section class="spg" data-p="help" data-t="帮助"><div class="lead">
+  <p><b>怎么记账</b>：首页拍小票或截图，AI 自动拆明细；也可以说一句，或者手动记。</p>
+  <p><b>DeepSeek 密钥</b>：platform.deepseek.com → 充值 → API keys → 创建。登录账号后可以不填。</p>
   <p><b>同步密钥</b>：github.com/settings/personal-access-tokens/new → Permissions 加 Gists（Read and write）→ Generate。</p>
   <p><b>设置码</b>：包含上面两个密钥。重新添加到主屏幕或换设备时，粘贴一下就不用重填。别发给别人。</p>
- </details>
+</div></section>
 </main></div>
 </div>
 
-<nav class="tabs"><button data-v="home" aria-current="true">账本</button><button data-v="wish">心愿</button><button data-v="stats">统计</button><button data-v="set">设置</button></nav>
+<nav class="tabs"><button data-v="home" aria-current="true">账本</button><button data-v="wish">心愿</button><button data-v="stats">统计</button></nav>
 
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
@@ -509,7 +562,7 @@ function acctUI(){const box=$('#acct');if(!box)return;
  if(on)$('#acOut').onclick=logoutSheet;else $('#acIn').onclick=()=>loginSheet();
  document.querySelectorAll('.noacct').forEach(el=>el.hidden=on);if(typeof friendsUI==='function')friendsUI();
  $('#keyLbl').textContent=on?'自己的 DeepSeek 密钥（可不填）':'DeepSeek 密钥';
- if(typeof setupBanner==='function')setupBanner()}
+ if(typeof setupBanner==='function')setupBanner();try{setUI()}catch(e){}}
 function loginSheet(first,mode){mode=mode||'in';const up=mode==='up';
  openSheet('<h3>'+(up?'注册新账号':first?'欢迎来到一拍记账':'登录')+'</h3>'+
   (up?'<div class="authhero up"><div><b>几秒建一个账号</b><small>账本存在云端，换手机也不丢</small></div></div>'
@@ -670,12 +723,12 @@ let cuRaf=0,cuVal=null;
 function countUp(el,to){if(cuVal==null||matchMedia('(prefers-reduced-motion:reduce)').matches){cuVal=to;el.textContent=eur(to);return}
  const from=cuVal,t0=performance.now();cuVal=to;cancelAnimationFrame(cuRaf);if(Math.abs(to-from)<.005){el.textContent=eur(to);return}
  const st=n=>{const k=Math.min(1,(n-t0)/800),e=1-Math.pow(1-k,3);el.textContent=eur(from+(to-from)*e);if(k<1)cuRaf=requestAnimationFrame(st)};cuRaf=requestAnimationFrame(st)}
-function render(){
+function render(){try{homeAv()}catch(e){}
  const y=cur.getFullYear(),mo=cur.getMonth()+1;
  $('#mLabel').textContent=y+'年'+mo+'月';
  const s=monthStats(),bk=curBook(),b=+bk.budget||0;$('#bookName').textContent=bk.name;$('#budgetLbl').textContent='「'+bk.name+'」每月预算（'+csym()+'）';if($('#curSel'))$('#curSel').value=bookCur(bk);if(document.activeElement!==$('#budget'))$('#budget').value=b||'';
  countUp($('#hSpent'),s.spent);
- if(b)game(s,b);else{$('#hTier').innerHTML='';if(SKY){SKY.f=1;SKY.lvl=0}lastHP=null;$('#hGame').innerHTML='<div class="sub">在「设置」里填上预算，就会出现日光/月华和今日额度。</div>'}
+ if(b)game(s,b);else{$('#hTier').innerHTML='';if(SKY){SKY.f=1;SKY.lvl=0}lastHP=null;$('#hGame').innerHTML='<div class="sub">点右上角头像进设置，填上预算，就会出现日光/月华和今日额度。</div>'}
 
  // list
  const days={};s.m.slice().sort((a,b)=>(b.date+b.ts)>(a.date+a.ts)?1:-1).forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
@@ -775,7 +828,7 @@ function within(p,ms,msg){return Promise.race([p,new Promise((_,no)=>setTimeout(
 function getKey(){return (settings.apiKey||'').trim()}
 function blobToDataURL(b){return new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})}
 async function ask(input,opts,ms){
- const key=getKey(),viaAcct=!key&&authed();if(!key&&!viaAcct){if(sbOn()){loginSheet();throw{code:'nokey',message:'先登录，就能用 AI 记账'}}openSet();throw{code:'nokey',message:'请先在“设置”里填 DeepSeek API Key'}}
+ const key=getKey(),viaAcct=!key&&authed();if(!key&&!viaAcct){if(sbOn()){loginSheet();throw{code:'nokey',message:'先登录，就能用 AI 记账'}}openSet();throw{code:'nokey',message:'请先在设置里填 DeepSeek 密钥（点右上角头像）'}}
  opts=opts||{};const content=[{type:'text',text:input}];
  for(const b of opts.images||[])content.push({type:'image_url',image_url:{url:await blobToDataURL(b)}});
  const ac=new AbortController();let timedOut=false;const t=setTimeout(()=>{timedOut=true;ac.abort()},ms||90000);
@@ -987,19 +1040,80 @@ $('#ctRows').onclick=e=>{const s=e.target.closest('.csub button');if(s){const x=
 /* ---------- nav ---------- */
 $('#mPrev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
 $('#mNext').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
-document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current',x===b));
- document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
- if(b.dataset.v==='wish'){renderWish();refreshSocial()}
- if(b.dataset.v==='set')refreshSocial();
- window.scrollTo(0,0);
-});
+function showView(v){
+ document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
+ document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
+ document.body.classList.toggle('inset',v==='set');
+ if(v==='wish'){renderWish();refreshSocial()}
+ if(v==='set'){setPage('main');refreshSocial()}
+ window.scrollTo(0,0)}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+let setP='main';
+function setPage(p){setP=p;document.querySelectorAll('#v-set .spg').forEach(x=>x.classList.toggle('on',x.dataset.p===p));
+ const sec=document.querySelector('#v-set .spg[data-p="'+p+'"]');$('#setTitle').textContent=sec?sec.dataset.t:'设置';setUI();window.scrollTo(0,0)}
+$('#setBack').onclick=()=>{if(setP!=='main')setPage('main');else showView('home')};
+document.querySelectorAll('#v-set [data-go]').forEach(b=>b.onclick=()=>setPage(b.dataset.go));
+$('#hAv').onclick=()=>showView('set');
+$('#bookMgr').onclick=bookSheet;
+$('#guideBtn').onclick=()=>openGuide();
+$('#frLogin').onclick=()=>loginSheet();
+function myName(){let n='';try{n=(social.me&&social.me.name)||''}catch(e){}return n||(authed()&&auth.email?auth.email.split('@')[0]:'')}
+function avInner(){return settings.avatar?'<img src="'+esc(settings.avatar)+'" alt="">':esc((myName()||'我').slice(0,1).toUpperCase())}
+function homeAv(){const b=$('#hAv');if(b)b.innerHTML=avInner()}
+function profUI(){const box=$('#prof');if(!box)return;const on=authed();
+ box.innerHTML='<button class="pa" id="pAv" aria-label="换头像">'+avInner()+'<i><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.3"/></svg></i></button><input type="file" id="avF" accept="image/*" hidden>'+
+  (on?'<button class="pw" id="pName"><b>'+esc(myName()||'我')+'</b><small>'+esc(auth.email||'')+'</small></button>'
+     :'<div class="pw"><b>未登录</b><small>账本只存在这台手机</small></div>'+(sbOn()?'<button class="btn pri" id="pIn">登录</button>':''));
+ $('#pAv').onclick=()=>$('#avF').click();$('#avF').onchange=()=>{const f=$('#avF').files[0];$('#avF').value='';if(f)cropSheet(f)};
+ if($('#pIn'))$('#pIn').onclick=()=>loginSheet();
+ if($('#pName'))$('#pName').onclick=nameSheet;homeAv()}
+function nameSheet(){if(!authed())return;openSheet('<h3>昵称</h3><label class="f">好友看到的名字<input id="nmIn" maxlength="12" value="'+esc(myName())+'"></label><div class="btnrow"><button class="btn pri" id="nmGo">保存</button></div>');
+ $('#nmGo').onclick=()=>{const n=$('#nmIn').value.trim().slice(0,12);if(!n)return toast('写个名字吧');if(!social.me)return toast('连上网再改');social.me.name=n;saveSocial();closeSheet(false);profUI();
+  sbRest('profiles?user_id=eq.'+auth.uid,{method:'PATCH',body:JSON.stringify({name:n})}).then(()=>{toast('昵称改好了');publishShare().catch(()=>{})}).catch(e=>toast(e.message))}}
+function cropSheet(file){const url=URL.createObjectURL(file);
+ openSheet('<h3>选头像</h3><p class="lead" style="text-align:center;margin-top:0">拖动照片、调大小，圆圈里就是头像</p><div class="crop" id="crBox"><img id="crImg" alt=""></div><div class="czoom"><span>－</span><input type="range" id="crZ" min="1" max="4" step="0.01" value="1"><span>＋</span></div><div class="btnrow"><button class="btn" id="crNo">取消</button><button class="btn pri" id="crOk">用这张</button></div>');
+ onClose=()=>URL.revokeObjectURL(url);
+ const box=$('#crBox'),img=$('#crImg');let W=0,H=0,V=0,base=1,z=1,x=0,y=0;const pts=new Map();let pinch=null;
+ const clamp=()=>{const k=base*z,w=W*k,h=H*k;x=Math.min(0,Math.max(V-w,x));y=Math.min(0,Math.max(V-h,y));img.style.transform='translate('+x+'px,'+y+'px) scale('+k+')'};
+ const zoomTo=(nz,cx,cy)=>{nz=Math.max(1,Math.min(4,nz));const k0=base*z,k1=base*nz;x=cx-(cx-x)*k1/k0;y=cy-(cy-y)*k1/k0;z=nz;$('#crZ').value=z;clamp()};
+ img.onload=()=>{W=img.naturalWidth;H=img.naturalHeight;V=box.clientWidth;base=V/Math.min(W,H);img.style.width=W+'px';img.style.height=H+'px';x=(V-W*base)/2;y=(V-H*base)/2;clamp()};
+ img.onerror=()=>{closeSheet(false);toast('这张图读不了')};img.src=url;
+ box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z}}};
+ box.onpointermove=e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),r=box.getBoundingClientRect();pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);zoomTo(pinch.z*d/pinch.d,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top)}
+  else if(pts.size===1){x+=e.clientX-o[0];y+=e.clientY-o[1];clamp()}};
+ box.onpointerup=box.onpointercancel=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};
+ box.onwheel=e=>{e.preventDefault();const r=box.getBoundingClientRect();zoomTo(z*(e.deltaY<0?1.08:1/1.08),e.clientX-r.left,e.clientY-r.top)};
+ $('#crZ').oninput=()=>zoomTo(+$('#crZ').value,V/2,V/2);
+ $('#crNo').onclick=()=>closeSheet();
+ $('#crOk').onclick=()=>{if(!W)return;const k=base*z,c=document.createElement('canvas');c.width=c.height=200;
+  c.getContext('2d').drawImage(img,-x/k,-y/k,V/k,V/k,0,0,200,200);
+  settings.avatar=c.toDataURL('image/jpeg',.85);settings.avatarMt=Date.now();saveLocal();syncSoon();if(authed())publishShare().catch(()=>{});closeSheet();profUI();toast('头像换好了')}}
+function setUI(){try{profUI()}catch(e){}
+ const on=authed(),bk=curBook(),fr=(()=>{try{return social.friends}catch(e){return []}})();
+ const tx=(id,t)=>{const el=$('#'+id);if(el)el.textContent=t};
+ tx('rAcct',on?'已登录 · 账本存在云端':sbOn()?'未登录 · 只存在这台手机':(settings.ghToken?'GitHub 同步已开':'只存在这台手机'));
+ tx('rFr',on?(fr.length?fr.filter(f=>f.status==='ok').length+' 位好友'+(poolFriend()?' · 欲望池开着':''):'还没有好友'):'登录后可用');
+ tx('rBook',bk.name+' · '+(+bk.budget?money(+bk.budget):'未设预算'));
+ const cy=entries.filter(e=>e.per&&e.type!=='income'),act=cy.filter(e=>{const t=perEnd(e);return t&&t>new Date()});
+ tx('rCyc',act.length?act.length+' 笔进行中':'无');
+ tx('rAi',getKey()?'用自己的密钥':on?'已开（账号）':'未开');
+ tx('aiTip',on?'已登录，AI 记账直接能用。想用自己的 DeepSeek 额度，也可以在下面填密钥。':sbOn()?'登录账号就能用 AI 记账；也可以填自己的 DeepSeek 密钥。':'拍小票、截图、说一句都要用 AI 识别，先填 DeepSeek 密钥。');
+ $('#frNo').hidden=on;
+ try{$('#verTxt').textContent='一拍记账 · 版本 '+new Date(+APPV*1000).toLocaleDateString('zh-CN')}catch(e){}
+ cycUI(cy)}
+function cycUI(cy){const box=$('#cycList');if(!box)return;const now=new Date();
+ cy=cy.slice().sort((a,b)=>(b.date>a.date?1:-1));
+ box.innerHTML=cy.length?cy.map(e=>{const t=perEnd(e),dn=perDays(e),st=pdate(e.date),left=t?Math.max(0,Math.ceil((t-now)/864e5)):0,end=!t||t<=now,pc=Math.min(100,Math.max(0,(1-left/dn)*100));
+  return '<button class="cyc'+(end?' end':'')+'" data-id="'+e.id+'"><span class="st"><b>'+esc(titleOf(e))+'</b><small>'+esc(perLabel(e))+' · '+(end?'已结束':'还剩 '+left+' 天')+' · 每天 '+money(+e.amount/dn)+'</small><span class="bar"><i style="width:'+pc+'%"></i></span></span><b class="num">'+money(+e.amount)+'</b></button>'}).join('')
+  :'<p class="lead" style="text-align:center;margin-top:40px">还没有周期账单。记账时 AI 会自动认出话费、月票、订阅这类花销。</p>';
+ box.querySelectorAll('.cyc').forEach(b=>b.onclick=()=>{const x=entries.find(y=>y.id===b.dataset.id);if(x)editor(x,false)})}
 $('#curSel').innerHTML=CURS.map(c=>'<option value="'+c[0]+'">'+c[2]+' '+c[1].trim()+'</option>').join('');
 $('#settleSel').value=String(settleH());$('#settleSel').onchange=()=>{const v=+$('#settleSel').value;const was=closedUntil();settings.settleH=v;if((settings.wishSeen||'')>closedUntil())settings.wishSeen=closedUntil();saveLocal();toast('改好了，每晚 '+v+':00 结算');renderWish()};
 $('#curSel').onchange=()=>{const bk=curBook(),v=$('#curSel').value;if(bookCur(bk)===v)return;const n=entries.filter(e=>bookOf(e)===bk.id).length;if(n&&!confirm('「'+bk.name+'」已有 '+n+' 笔账，改币种只改显示符号，不会换算旧账。确定改成'+curInfo(v)[2]+'？')){$('#curSel').value=bookCur(bk);return}bk.cur=v;saveBooks();render()};
 $('#budget').onchange=()=>{curBook().budget=+$('#budget').value||0;saveBooks();render()};
 $('#bookBtn').onclick=bookSheet;
-function openSet(){const b=document.querySelector('nav.tabs button[data-v="set"]');if(b)b.onclick();setTimeout(()=>$('#apiKey').focus(),100)}
+function openSet(){showView('set');setPage('ai');setTimeout(()=>$('#apiKey').focus(),100)}
 $('#importBtn').onclick=()=>{
  openSheet('<h3>导入数据</h3><div class="btnrow" style="margin-top:4px"><button class="btn" id="impFile">选择文件（.json）</button></div><input type="file" id="impF" accept=".json,application/json,text/plain" hidden><label class="f">或者把复制的数据粘贴到这里<textarea id="impTxt" rows="5"></textarea></label><div class="btnrow"><button class="btn pri" id="impGo">导入</button></div>');
  $('#impFile').onclick=()=>$('#impF').click();
@@ -1175,9 +1289,9 @@ function friendsUI(){const box=$('#friends');if(!box)return;box.hidden=!authed()
   fr.map(f=>{const A=(social.shares[f.uid]||{}).avatar;return '<div class="frrow"><span class="av">'+(A?'<img src="'+esc(A)+'" alt="">':esc((f.name||'友').slice(0,1)))+'</span><span class="frn">'+esc(f.name)+(f.status!=='ok'?'<small>'+(f.dir==='in'?'想加你为好友':'等 TA 同意')+'</small>':f.pool?'<small>欲望池开着</small>':'')+'</span>'+
    (f.status!=='ok'&&f.dir==='in'?'<button class="btn pri" data-acc="'+f.id+'">同意</button>':'')+(f.status==='ok'?'<button class="btn" data-pool="'+f.id+'">'+(f.pool?'关欲望池':'开欲望池')+'</button>':'')+'<button class="btn ghost" data-del="'+f.id+'">✕</button></div>'}).join('')+
   (poolFriend()?'<label class="f">我每月放进欲望池（预算的 %）<input id="wantPct" type="number" inputmode="numeric" min="0" max="100" value="'+(+settings.wantPct||10)+'"></label>':'')+
-  '<div class="myav"><span class="av big">'+(settings.avatar?'<img src="'+esc(settings.avatar)+'" alt="">':esc(((me&&me.name)||'我').slice(0,1)))+'</span><button class="btn" id="avPick">'+(settings.avatar?'换头像':'选个头像')+'</button><input type="file" id="avF" accept="image/*" hidden></div>'+(me?'<label class="f">我的昵称（好友看到的）<input id="myName" value="'+esc(me.name||'')+'" maxlength="12"></label>':'');
+  '';
  $('#frAdd').onclick=addFriendSheet;
- $('#avPick').onclick=()=>$('#avF').click();$('#avF').onchange=async()=>{const f=$('#avF').files[0];if(!f)return;try{const bm=await createImageBitmap(f),z=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=160;c.getContext('2d').drawImage(bm,(bm.width-z)/2,(bm.height-z)/2,z,z,0,0,160,160);settings.avatar=c.toDataURL('image/jpeg',.82);settings.avatarMt=Date.now();saveLocal();syncSoon();publishShare().catch(()=>{});friendsUI();toast('头像换好了')}catch(e){toast('这张图读不了')}};
+ setUI();
  box.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>frDo(()=>sbRest('friends?id=eq.'+b.dataset.acc,{method:'PATCH',body:JSON.stringify({status:'ok'})}),'加好了'));
  box.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{const f=fr.find(x=>x.id===b.dataset.pool),on=!f.pool;if(on&&poolFriend())return toast('一次只能和一个人开欲望池');
   frDo(()=>sbRest('friends?id=eq.'+f.id,{method:'PATCH',body:JSON.stringify({pool:on})}),on?'欲望池开好了，去「心愿」看看':'欲望池关了')});
@@ -1258,7 +1372,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797451754';
+const APPV='1797452133';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
