@@ -394,12 +394,13 @@ function icoFor(e){
 /* ---------- game hero ---------- */
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pdate=k=>new Date(k+'T12:00');
-function perEnd(e){if(!e.per)return null;const d=pdate(e.date);const m=/^m(\d+)$/.exec(e.per),dd=/^d(\d+)$/.exec(e.per);
+const monDays=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
+function perEnd(e){if(!e.per)return null;const d=pdate(e.date);if(e.per==='mon')return new Date(d.getFullYear(),d.getMonth()+1,1,12);const m=/^m(\d+)$/.exec(e.per),dd=/^d(\d+)$/.exec(e.per);
  if(m){const t=new Date(d.getFullYear(),d.getMonth()+ +m[1],1,12);t.setDate(Math.min(d.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return t}
  if(dd){const t=new Date(d);t.setDate(t.getDate()+ +dd[1]);return t}return null}
-function perDays(e){const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
-function share(e,k){const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
-const perLabel=e=>{if(!e.per)return'';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':'分摊到下月同日';return'分摊 '+perDays(e)+' 天'};
+function perDays(e){if(e.per==='mon')return monDays(e.date);const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
+function share(e,k){const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)?a/monDays(e.date)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
+const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'分摊到本月每天';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':'分摊到下月同日';return'分摊 '+perDays(e)+' 天'};
 const MOON=f=>{const k=Math.max(.08,Math.min(1,f));if(k>.97)return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F3DFA8"/></svg>';const rx=(10*Math.abs(2*k-1)).toFixed(2);
  return '<svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 1 12 22A'+rx+' 10 0 0 '+(k>.5?1:0)+' 12 2Z" fill="#F3DFA8"/></svg>'};
 const TIERS=[[.75,'满月'],[.5,'盈凸'],[.25,'弦月'],[-1e9,'残月']];
@@ -520,7 +521,7 @@ function editor(e,isNew){
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
   (books().length>1?'<label class="f">账本<select id="fBook">'+books().map(b=>'<option value="'+esc(b.id)+'"'+(b.id===draft.book?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label>':'')+
   '<label class="f">商家（可不填）<input id="fMer" value="'+esc(draft.merchant||'')+'"></label>'+
- "<label class=\"f\">分摊（按天平均扣，适合话费、月票、订阅）<select id=\"fPer\">"+[['','不分摊'],['d28','28 天'],['d30','30 天'],['m1','到下个月同一天'],['m12','1 年'],['custom','自定义天数…']].map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&!['d28','d30'].includes(draft.per))?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
+ "<label class=\"f\">分摊（按天平均扣）<select id=\"fPer\">"+[['','不分摊'],['mon','本月每一天（1 号到月底）'],['d28','28 天'],['d30','30 天'],['m1','到下个月同一天'],['m12','1 年'],['custom','自定义天数…']].map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&!['d28','d30'].includes(draft.per))?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
  '<div class="items" id="fItems">'+itemRows(draft.items||[])+'</div>'+
@@ -592,7 +593,7 @@ function normalize(j,source){
  const e={id:uid(),type:j.type==='income'?'income':'expense',amount:+j.amount||0,what:String(j.what||''),merchant:j.merchant||'',category:j.category||'其他',date:/^\d{4}-\d\d-\d\d$/.test(j.date||'')?j.date:today(),note:source==='voice'&&/备注/.test(j._said||'')?String(j.note||''):'',kind:j.kind||'',source,
   items:Array.isArray(j.items)?j.items.filter(i=>i&&(i.name||i.zh)).map(i=>({name:String(i.name||''),zh:String(i.zh||''),qty:+i.qty||1,price:+i.price||0,kind:i.kind==='want'?'want':i.kind==='need'?'need':''})):[]};
  const cs=e.type==='income'?INCATS:CATS;if(!cs.includes(e.category))e.category=cs[cs.length-1];
- if(/^(d\d+|m1|m12)$/.test(j.per||'')&&e.type!=='income')e.per=j.per;
+ if(/^(d\d+|m1|m12|mon)$/.test(j.per||'')&&e.type!=='income')e.per=j.per;
  if(!e.amount&&e.items.length)e.amount=Math.round(e.items.reduce((a,i)=>a+i.price,0)*100)/100;
  return e;
 }
@@ -795,7 +796,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797430244';
+const APPV='1797434316';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
