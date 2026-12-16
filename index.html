@@ -159,6 +159,24 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 .guide .gfoot{position:relative;display:flex;align-items:center;gap:12px;padding:12px 24px calc(env(safe-area-inset-bottom) + 18px)}
 .guide .gdots{flex:1;display:flex;gap:6px}.guide .gdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,248,242,.28);transition:all .3s}.guide .gdots i.on{background:#F0C064;width:20px;border-radius:4px}
 .guide .gnext{border:0;border-radius:14px;min-height:50px;padding:0 26px;font-size:16px;font-weight:700;background:#A8372A;color:#FFF8F2}
+.wtop{display:flex;align-items:center;justify-content:space-between;margin-top:18px}.wtop h2{margin:0}.wtop .btn{min-height:40px}
+.wcard{margin-top:12px;border-radius:22px;padding:18px 16px;text-align:center;color:#FFF8F2;background:linear-gradient(180deg,#24201D,#0E0C0B)}
+.wcard.wempty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:28px 20px}.wcard.wempty p{margin:0 0 6px;opacity:.75;font-size:14px;line-height:1.6}
+.wname{font-size:15px;opacity:.85}
+.wmos{position:relative;width:150px;margin:12px auto 8px}.wmos>svg{position:absolute;inset:0;width:100%;height:100%;opacity:.13}
+.wgrid{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;border-radius:18px;border:1.5px solid rgba(255,248,242,.16)}
+.wgrid i{aspect-ratio:1;border-radius:5px;background:rgba(255,248,242,.07)}
+.wgrid i.f{background:linear-gradient(135deg,#F6C44A,#D49824);animation:wpop .5s var(--d) both cubic-bezier(.3,1.6,.5,1)}
+.wgrid i.x{background:repeating-linear-gradient(45deg,rgba(216,83,56,.75) 0 3px,transparent 3px 6px)}
+@keyframes wpop{from{transform:scale(.2);opacity:0}}
+.wsub{font-size:12.5px;opacity:.7}.wbig{margin:8px 0 2px}.wbig b{font-size:32px;color:#F6C44A}.wbig span{opacity:.7;font-size:14px}
+.wlog{margin-top:12px;font-size:13.5px}.wlog div{display:flex;gap:10px;padding:8px 2px;border-bottom:1px solid var(--rule)}.wlog div span:first-child{color:var(--mute);width:3em}.wlog b{margin-left:auto;font-weight:600;color:#A8761A}.wlog b.neg{color:var(--red,#B8321F)}
+.wrows{margin-top:14px;display:grid;gap:8px}.wrow{display:flex;gap:12px;align-items:center;background:var(--bg2);border:0;border-radius:14px;padding:10px 12px;text-align:left;width:100%}
+.wrow>svg{width:34px;height:34px;flex:none;background:#24201D;border-radius:10px;padding:5px}.wrow span{flex:1;min-width:0}.wrow b{display:block}.wrow small{color:var(--mute)}.wrow i{display:block;height:5px;border-radius:3px;background:var(--rule);margin-top:5px;overflow:hidden}.wrow u{display:block;height:100%;background:#D49824}
+.wdone{margin-top:18px}.wdone h3{font-size:14px;color:var(--mute);margin:0 0 6px}.wdone span{display:inline-flex;align-items:center;gap:6px;background:var(--bg2);border-radius:20px;padding:4px 10px 4px 4px;margin:0 6px 6px 0;font-size:13px}.wdone svg{width:22px;height:22px;background:#24201D;border-radius:50%;padding:3px}
+.wset{text-align:center;padding:18px 10px;border-radius:20px;background:linear-gradient(180deg,#24201D,#0E0C0B);color:#FFF8F2}.wset b{display:block;font-size:19px;margin:10px 0 6px}.wset p{margin:3px 0;opacity:.8;font-size:14px}
+.wgem{width:72px;height:72px;margin:0 auto;border-radius:16px;background:linear-gradient(135deg,#FFF1C9,#F6C44A);box-shadow:0 0 30px rgba(246,196,74,.7);display:flex;align-items:center;justify-content:center;animation:wpop .7s cubic-bezier(.3,1.6,.5,1) both}.wgem svg{width:44px;height:44px}.wgem svg *{fill:#5A3A10}
+.wset.bad .wgem{background:repeating-linear-gradient(45deg,#D95338 0 6px,#8A2A1C 6px 12px);box-shadow:none}
 .tip{background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:12px}
 .spin{display:inline-block;width:18px;height:18px;border:2px solid var(--rule);border-top-color:var(--teal);border-radius:50%;animation:r .8s linear infinite;vertical-align:-3px;margin-right:8px}
 @keyframes r{to{transform:rotate(360deg)}}
@@ -263,6 +281,8 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 </div>
 </div>
 
+<div id="v-wish" class="view"><div class="wrap"><main id="wishBox"></main></div></div>
+
 <div id="v-stats" class="view">
 <div class="wrap"><main>
  <div class="bkpick" id="sBooks"></div>
@@ -292,6 +312,9 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
  <h2 style="margin-top:18px">设置</h2>
  <div id="acct" hidden></div>
  <label class="f"><span id="budgetLbl">每月预算（€）</span><input id="budget" type="number" inputmode="decimal" min="0" step="10"></label>
+ <label class="f">币种<select id="curSel">
+</select></label>
+ <label class="f">心愿每晚结算<select id="settleSel"><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select></label>
  <label class="f"><span id="keyLbl">DeepSeek 密钥</span><input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-…"></label>
  <label class="f noacct">同步密钥 <span id="syncTip"></span><input id="ghToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label>
  <div class="btnrow noacct"><button class="btn" id="copySetup">复制设置码</button><button class="btn" id="pasteSetup">粘贴设置码</button></div>
@@ -304,7 +327,7 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
 </main></div>
 </div>
 
-<nav class="tabs"><button data-v="home" aria-current="true">账本</button><button data-v="stats">统计</button><button data-v="set">设置</button></nav>
+<nav class="tabs"><button data-v="home" aria-current="true">账本</button><button data-v="wish">心愿</button><button data-v="stats">统计</button><button data-v="set">设置</button></nav>
 
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
@@ -323,7 +346,25 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
-const eur=n=>'€'+(Number(n)||0).toFixed(2);
+const CURS=[['EUR','€','欧元'],['CNY','¥','人民币'],['USD','$','美元'],['JPY','円','日元'],['GBP','£','英镑'],['HKD','HK$','港币'],['KRW','₩','韩元'],['CHF','CHF ','瑞士法郎'],['CAD','C$','加元'],['AUD','A$','澳元'],['SGD','S$','新加坡元'],['THB','฿','泰铢']];
+const curInfo=c=>CURS.find(x=>x[0]===c)||CURS[0];
+const bookCur=b=>(b&&b.cur)||'EUR';
+const curCode=()=>{try{return bookCur(curBook())}catch(e){return 'EUR'}};
+const curDec=c=>/^(JPY|KRW)$/.test(c)?0:2;
+const money=(n,c)=>{c=c||curCode();const v=Number(n)||0,[_,sy]=curInfo(c),neg=v<0?'-':'';return neg+(c==='JPY'?Math.abs(v).toFixed(0)+sy:sy+Math.abs(v).toFixed(curDec(c)))};
+const eur=n=>money(n);
+const csym=()=>curInfo(curCode())[1].trim();
+/* exchange rates (ECB via frankfurter; fallback open.er-api) */
+async function rate(from,to){if(from===to)return 1;const k='yipai-fx',day=today();let c={};try{c=JSON.parse(localStorage.getItem(k)||'{}')}catch(e){}
+ const id=from+to;if(c[id]&&c[id].d===day)return c[id].r;let r=0;
+ try{const j=await (await fetch('https://api.frankfurter.dev/v1/latest?base='+from+'&symbols='+to,{cache:'no-store'})).json();r=+j.rates[to]}catch(e){}
+ if(!r){try{const j=await (await fetch('https://open.er-api.com/v6/latest/'+from,{cache:'no-store'})).json();r=+j.rates[to]}catch(e){}}
+ if(!r)return c[id]?c[id].r:0;c[id]={r,d:day};try{localStorage.setItem(k,JSON.stringify(c))}catch(e){}return r}
+async function convertEntry(e,from){const to=bookCur(books().find(b=>b.id===e.book)||curBook());from=String(from||'').toUpperCase();
+ if(!from||from===to||!CURS.some(x=>x[0]===from))return '';const r=await rate(from,to);
+ if(!r)return '汇率没拿到，金额按 '+curInfo(from)[2]+' 记的，记得手动改';
+ const d=curDec(to),f=v=>Math.round((+v||0)*r*10**d)/10**d;e.orig={amt:+e.amount||0,cur:from,rate:r};e.amount=f(e.amount);(e.items||[]).forEach(i=>i.price=f(i.price));
+ return '已从 '+money(e.orig.amt,from)+' 按汇率 '+r.toPrecision(4)+' 换成'+curInfo(to)[2]}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const svgUrl=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);
 
@@ -338,7 +379,7 @@ const LK='yipai-v1';
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');entries=j.entries||[];if(j.settings)settings=j.settings}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries,settings}))}catch(e){}}
 async function put(e){
- e.mt=Date.now();const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);render();saveLocal();syncSoon();
+ e.mt=Date.now();const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);if(e.wishId&&typeof wishes==='function'){const w=wishes().find(x=>x.id===e.wishId);if(w&&!w.bought){w.bought=e.date;w.price=+e.amount||w.price;saveWishes()}}render();saveLocal();syncSoon();
 }
 async function del(id){
  entries=entries.filter(x=>x.id!==id);settings.dead=Object.assign({},settings.dead,{[id]:Date.now()});render();saveLocal();syncSoon();
@@ -368,8 +409,10 @@ function merge(remote){
  settings.dead=dead;
  if(Array.isArray(remote.books)&&(remote.booksMt||0)>(settings.booksMt||0)){settings.books=remote.books;settings.booksMt=remote.booksMt}
  else if(!remote.books&&(remote.budgetMt||0)>(settings.budgetMt||0)){books()[0].budget=+remote.budget||0;settings.budgetMt=remote.budgetMt}
+ if(Array.isArray(remote.wishes)&&(remote.wishesMt||0)>(settings.wishesMt||0)){settings.wishes=remote.wishes;settings.wishesMt=remote.wishesMt}
+ if(remote.wishStart&&(!settings.wishStart||remote.wishStart<settings.wishStart)){settings.wishStart=remote.wishStart;if(!settings.wishSeen)settings.wishSeen=closedUntil()}
 }
-function payload(){return JSON.stringify({v:1,entries,dead:settings.dead||{},books:books(),booksMt:settings.booksMt||0})}
+function payload(){return JSON.stringify({v:1,entries,dead:settings.dead||{},books:books(),booksMt:settings.booksMt||0,wishes:settings.wishes||[],wishesMt:settings.wishesMt||0,wishStart:settings.wishStart||''})}
 async function sync(){
  if(!canSync())return;if(syncing){syncAgain=true;return}syncing=true;setSync('同步中…');
  try{
@@ -518,7 +561,7 @@ function perEnd(e){if(!e.per)return null;const d=pdate(e.date);if(e.per==='mon')
  if(m){const t=new Date(d.getFullYear(),d.getMonth()+ +m[1],1,12);t.setDate(Math.min(d.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return t}
  if(dd){const t=new Date(d);t.setDate(t.getDate()+ +dd[1]);return t}return null}
 function perDays(e){if(e.per==='mon')return monDays(e.date);const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
-function share(e,k){const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)?a/monDays(e.date)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
+function share(e,k){if(e.wishId)return 0;const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)?a/monDays(e.date)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
 const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'分摊到本月每天';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':m[1]==='1'?'分摊到下月同日':'分摊 '+m[1]+' 个月';return'分摊 '+perDays(e)+' 天'};
 const MOON=f=>{const k=Math.max(.08,Math.min(1,f));if(k>.97)return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F3DFA8"/></svg>';const rx=(10*Math.abs(2*k-1)).toFixed(2);
  return '<svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 1 12 22A'+rx+' 10 0 0 '+(k>.5?1:0)+' 12 2Z" fill="#F3DFA8"/></svg>'};
@@ -592,7 +635,7 @@ function countUp(el,to){if(cuVal==null||matchMedia('(prefers-reduced-motion:redu
 function render(){
  const y=cur.getFullYear(),mo=cur.getMonth()+1;
  $('#mLabel').textContent=y+'年'+mo+'月';
- const s=monthStats(),bk=curBook(),b=+bk.budget||0;$('#bookName').textContent=bk.name;$('#budgetLbl').textContent='「'+bk.name+'」每月预算（€）';if(document.activeElement!==$('#budget'))$('#budget').value=b||'';
+ const s=monthStats(),bk=curBook(),b=+bk.budget||0;$('#bookName').textContent=bk.name;$('#budgetLbl').textContent='「'+bk.name+'」每月预算（'+csym()+'）';if($('#curSel'))$('#curSel').value=bookCur(bk);if(document.activeElement!==$('#budget'))$('#budget').value=b||'';
  countUp($('#hSpent'),s.spent);
  if(b)game(s,b);else{$('#hTier').innerHTML='';if(SKY){SKY.f=1;SKY.lvl=0}lastHP=null;$('#hGame').innerHTML='<div class="sub">在「设置」里填上预算，就会出现日光/月华和今日额度。</div>'}
 
@@ -632,9 +675,9 @@ function editor(e,isNew){
  const n=(draft.items||[]).length;
  openSheet(
  '<h3>'+(isNew?'确认这笔账':'消费详情')+'</h3>'+
- (isNew&&n?'<div class="tip">AI 认出 '+n+' 件商品，并给每件标了“必需品 / 欲望”。不对就点一下改，然后保存。</div>':'')+
+ (draft.wishId?'<div class="tip">这笔用心愿攒下的钱买，不扣这个月的预算。</div>':'')+(isNew&&n?'<div class="tip">AI 认出 '+n+' 件商品，并给每件标了“必需品 / 欲望”。不对就点一下改，然后保存。</div>':'')+
  (draft._img?'<img class="preview" src="'+draft._img+'" alt="小票">':'')+
- '<div class="grid2"><label class="f">金额（€）<input id="fAmt" type="number" inputmode="decimal" step="0.01" value="'+esc(draft.amount)+'"></label>'+
+ '<div class="grid2"><label class="f">金额（'+csym()+'）<input id="fAmt" type="number" inputmode="decimal" step="0.01" value="'+esc(draft.amount)+'"></label>'+
  '<label class="f">类型<select id="fType"><option value="expense"'+(draft.type!=='income'?' selected':'')+'>支出</option><option value="income"'+(draft.type==='income'?' selected':'')+'>收入</option></select></label></div>'+
  '<div class="grid2"><label class="f">分类<select id="fCat">'+cats.map(c=>'<option'+(c===draft.category?' selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
@@ -644,7 +687,7 @@ function editor(e,isNew){
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
  '<div class="items" id="fItems">'+itemRows(draft.items||[])+'</div>'+
- '<div class="addit"><input id="nName" placeholder="买了什么，如：一瓶水"><input id="nPrice" type="number" inputmode="decimal" step="0.01" placeholder="€"><button class="btn" id="nAdd">添加</button></div>'+
+ '<div class="addit"><input id="nName" placeholder="买了什么，如：一瓶水"><input id="nPrice" type="number" inputmode="decimal" step="0.01" placeholder="'+csym()+'"><button class="btn" id="nAdd">添加</button></div>'+
  '<div class="btnrow">'+(isNew?'<button class="btn" id="fCancel">取消</button>':'<button class="btn del" id="fDel">删除</button>')+'<button class="btn pri" id="fSave">保存</button></div>'+
  '');
  {const sync=()=>{$('#fPerN').style.display=$('#fPer').value==='custom'?'block':'none'};$('#fPer').onchange=sync;sync()}
@@ -679,9 +722,9 @@ $('#list').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){
 $('#sGal').addEventListener('click',e=>{const c=e.target.closest('button');if(c){const x=entries.find(y=>y.id===c.dataset.id);if(x)editor(x,false)}});
 
 /* ---------- AI ---------- */
-const PROMPT=`你是一个记账助手。用户在西班牙生活，货币默认欧元。今天是 ${today()}。
+const PROMPTF=()=>`你是一个记账助手。用户在西班牙生活。这个账本的币种是${curInfo(curCode())[2]}（${curCode()}）。今天是 ${today()}。
 从输入（小票照片、付款截图、或一句话）中提取一笔账，只输出 JSON，不要任何其他文字：
-{"type":"expense"|"income","amount":数字(总额,欧元),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"mon"|"d28"|"d30"|"dN"|"m1"|"m12"|"mN"(分摊：这笔钱要不要按天平均扣。一定要主动判断并填好，不要问用户。规则：手机话费/电话卡充值="d28"；地铁卡、公交卡、交通月票="d30"；房租="m1"；水费/电费/燃气/网费/宽带=账单覆盖的周期（看不出时按月 "m1"，双月账单 "m2"）；Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员、云存储等按月续费="m1"；在外面吃的正餐和请客聚餐（餐厅、火锅、烤肉、自助、麦当劳等快餐、外卖大餐）="mon"（摊到本月每一天）；超市买菜、零食、咖啡奶茶、打车、日用品、普通小件购物等一次性消费=""；衣服、外套、鞋、包、手机电脑平板耳机相机等电子产品、大小家电、家具床垫、锅具床品、眼镜、课程学费、年费年度会员等一次性付清的大件或长期用的东西：不管必需还是欲望都="mon"（钱是这个月花出去的，预算不结转到下个月，所以只摊到本月每一天，不要摊成一年或几年）；书=""；礼物、娱乐、演出门票、游戏、手办盲盒等欲望消费="mon"；凡是欲望消费（包括本可以在家做饭却去吃的 KFC、麦当劳、外卖、奶茶甜点）至少="mon"，不要让它只算在当天；大件分期付款「分N期」="mN"；另外必须同时填 per_need 和 per_want：假如这笔算必需/算欲望时分别该用的分摊值（规则同上；买菜等普通一次性必需品 per_need=""，大件必需品 per_need="mon"，欲望 per_want 至少 "mon"）。用户自己说了时长（如「这个月卡管 45 天」「分 3 个月」「摊到这个月」）以用户说的为准："d45"/"m3"/"mon"。收入一律=""),"per_need":"同 per 的取值","per_want":"同 per 的取值",
+{"type":"expense"|"income","currency":"小票或用户说的币种 ISO 代码，如 EUR CNY USD JPY；用户说「块」「元」「人民币」=CNY，「欧」=EUR，「美金」「刀」=USD，「日元」=JPY；没说就填 ${curCode()}","amount":数字(总额,按 currency 的原币种数字),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"mon"|"d28"|"d30"|"dN"|"m1"|"m12"|"mN"(分摊：这笔钱要不要按天平均扣。一定要主动判断并填好，不要问用户。规则：手机话费/电话卡充值="d28"；地铁卡、公交卡、交通月票="d30"；房租="m1"；水费/电费/燃气/网费/宽带=账单覆盖的周期（看不出时按月 "m1"，双月账单 "m2"）；Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员、云存储等按月续费="m1"；在外面吃的正餐和请客聚餐（餐厅、火锅、烤肉、自助、麦当劳等快餐、外卖大餐）="mon"（摊到本月每一天）；超市买菜、零食、咖啡奶茶、打车、日用品、普通小件购物等一次性消费=""；衣服、外套、鞋、包、手机电脑平板耳机相机等电子产品、大小家电、家具床垫、锅具床品、眼镜、课程学费、年费年度会员等一次性付清的大件或长期用的东西：不管必需还是欲望都="mon"（钱是这个月花出去的，预算不结转到下个月，所以只摊到本月每一天，不要摊成一年或几年）；书=""；礼物、娱乐、演出门票、游戏、手办盲盒等欲望消费="mon"；凡是欲望消费（包括本可以在家做饭却去吃的 KFC、麦当劳、外卖、奶茶甜点）至少="mon"，不要让它只算在当天；大件分期付款「分N期」="mN"；另外必须同时填 per_need 和 per_want：假如这笔算必需/算欲望时分别该用的分摊值（规则同上；买菜等普通一次性必需品 per_need=""，大件必需品 per_need="mon"，欲望 per_want 至少 "mon"）。用户自己说了时长（如「这个月卡管 45 天」「分 3 个月」「摊到这个月」）以用户说的为准："d45"/"m3"/"mon"。收入一律=""),"per_need":"同 per 的取值","per_want":"同 per 的取值",
 "items":[{"name":"小票上的原文(西语)","zh":"简洁中文名","qty":数量,"price":该行总价,"kind":"need"|"want"}]}
 规则：超市/餐厅/商店小票要逐行列出商品，把缩写还原成能看懂的中文（如 "LECHE ENTERA" -> "全脂牛奶"）；折扣行并入对应商品或忽略；不要把税、合计、找零当成商品。
 need=生活必需品（基本食材、日用品、交通、房租、药品等），want=欲望消费（零食、甜点、酒、奶茶、外卖大餐、衣服配饰、娱乐等），按常识判断。
@@ -744,8 +787,8 @@ async function handleImage(f){
  status('<span class="spin"></span>正在读小票、翻译、分类…');
  try{
   const {blob,thumb}=await downscale(f);
-  const j=await ask(PROMPT+'\n请识别这张图片。',{images:[blob],onTick:n=>status('<span class="spin"></span>正在读小票、翻译、分类… '+n+' 秒')},120000);
-  status('');const e=normalize(j,'photo');e._img=thumb;editor(e,true);
+  const j=await ask(PROMPTF()+'\n请识别这张图片。',{images:[blob],onTick:n=>status('<span class="spin"></span>正在读小票、翻译、分类… '+n+' 秒')},120000);
+  const e=normalize(j,'photo');const m=await convertEntry(e,j.currency);status('');e._img=thumb;editor(e,true);if(m)toast(m);
  }catch(err){aiErr(err)}
 }
 $('#file').onchange=()=>{const f=$('#file').files[0];$('#file').value='';if(f)handleImage(f)};
@@ -794,7 +837,7 @@ function voiceSheet(){
   const t=ta.value.trim();if(!t)return ta.focus();
   if(vd)vd.stop().catch(()=>{});
   $('#vGo').innerHTML='<span class="spin"></span>识别中';$('#vGo').disabled=true;
-  try{const j=await ask(PROMPT+'\n用户说：'+t,{},60000);j._said=t;editor(normalize(j,'voice'),true)}
+  try{const j=await ask(PROMPTF()+'\n用户说：'+t,{},60000);j._said=t;const e=normalize(j,'voice');const m=await convertEntry(e,j.currency);editor(e,true);if(m)toast(m)}
   catch(err){aiErr(err);$('#vGo').textContent='记一笔';$('#vGo').disabled=false}
  };
 }
@@ -838,7 +881,6 @@ function sunburst(pool,order,tot){const G={need:{},want:{},none:{}},S={need:0,wa
  return '<div style="position:relative;display:grid;place-items:center;width:100%"><svg viewBox="-40 -6 320 252" role="img" aria-label="必需和欲望，再按分类">'+inner+outer+lab+'</svg><div class="ctr"><small>总支出</small><b class="num">'+eur(tot)+'</b></div></div><div class="nwleg">'+leg+'</div>'}
 
 function sumBy(list){const o=list.filter(e=>!isIn(e)).reduce((a,e)=>a+amt(e),0),i=list.filter(isIn).reduce((a,e)=>a+amt(e),0);return{o,i,n:i-o}}
-const money=v=>(v<0?'-':'')+eur(Math.abs(v));
 function renderStats(){
  const days=periodDays(),keys=days.map(keyOf),set=new Set(keys),tk=today();
  const sb=statsBook==='cur'?curBook().id:statsBook,inB=e=>sb==='all'||bookOf(e)===sb;
@@ -882,7 +924,7 @@ function renderStats(){
  const nm=Math.max(need,want,1);
  if($('#sNW'))$('#sNW').innerHTML='<div class="b"><span>必需品</span><span class="t"><i style="width:'+(need/nm*100)+'%;background:var(--need)"></i></span><span class="num">'+eur(need)+'</span></div><div class="b"><span>欲望消费</span><span class="t"><i style="width:'+(want/nm*100)+'%;background:var(--want)"></i></span><span class="num">'+eur(want)+'</span></div>';
  // table
- $('#tbTitle').textContent=word+'账单汇总 (EUR)';
+ $('#tbTitle').textContent=word+'账单汇总 ('+curCode()+')';
  const cell=v=>'<td class="'+(v<0?'neg':v>0?'pos':'')+'">'+money(v)+'</td>';
  const rows=keys.map((k,i)=>[days[i],per[i]]).filter(([,p])=>p.o||p.i).reverse();
  $('#tb').innerHTML='<tr><td>总计</td><td>'+eur(T.o)+'</td><td>'+eur(T.i)+'</td>'+cell(T.n)+'</tr><tr><td>日均</td><td>'+eur(T.o/elapsed)+'</td><td>'+eur(T.i/elapsed)+'</td>'+cell(T.n/elapsed)+'</tr>'+
@@ -908,8 +950,12 @@ $('#mNext').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);rend
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current',x===b));
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+ if(b.dataset.v==='wish')renderWish();
  window.scrollTo(0,0);
 });
+$('#curSel').innerHTML=CURS.map(c=>'<option value="'+c[0]+'">'+c[2]+' '+c[1].trim()+'</option>').join('');
+$('#settleSel').value=String(settleH());$('#settleSel').onchange=()=>{const v=+$('#settleSel').value;const was=closedUntil();settings.settleH=v;if((settings.wishSeen||'')>closedUntil())settings.wishSeen=closedUntil();saveLocal();toast('改好了，每晚 '+v+':00 结算');renderWish()};
+$('#curSel').onchange=()=>{const bk=curBook(),v=$('#curSel').value;if(bookCur(bk)===v)return;const n=entries.filter(e=>bookOf(e)===bk.id).length;if(n&&!confirm('「'+bk.name+'」已有 '+n+' 笔账，改币种只改显示符号，不会换算旧账。确定改成'+curInfo(v)[2]+'？')){$('#curSel').value=bookCur(bk);return}bk.cur=v;saveBooks();render()};
 $('#budget').onchange=()=>{curBook().budget=+$('#budget').value||0;saveBooks();render()};
 $('#bookBtn').onclick=bookSheet;
 function openSet(){const b=document.querySelector('nav.tabs button[data-v="set"]');if(b)b.onclick();setTimeout(()=>$('#apiKey').focus(),100)}
@@ -925,6 +971,71 @@ $('#importBtn').onclick=()=>{
 };
 $('#exportBtn').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(entries,null,1)).then(()=>toast('已复制')).catch(()=>toast('复制失败'))};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+
+/* ---------- wishes (心愿) ---------- */
+const WN=40;
+function wishes(){if(!Array.isArray(settings.wishes))settings.wishes=[];return settings.wishes}
+function saveWishes(){settings.wishesMt=Date.now();saveLocal();syncSoon()}
+function settleH(){return settings.settleH!=null?+settings.settleH:22}
+function closedUntil(){const n=new Date();if(n.getHours()>=settleH())return today();const d=new Date(n);d.setDate(d.getDate()-1);return dkey(d)}
+const nextDay=k=>{const d=pdate(k);d.setDate(d.getDate()+1);return dkey(d)};
+function totalBudget(){return books().reduce((a,b)=>a+(+b.budget||0),0)}
+const isRefund=e=>e.type==='income'&&e.category==='退款';
+function dayNet(k){const B=totalBudget();let sp=0;for(const e of entries){if(e.wishId)continue;if(e.type!=='income'||isRefund(e))sp+=share(e,k)}return {k,v:B/monDays(k)-sp,b:B/monDays(k),sp}}
+function wishLedger(){const start=settings.wishStart,end=closedUntil(),days=[],sal=[];let tot=0;
+ if(!start)return {tot:0,days,sal};
+ for(let k=start;k<=end;k=nextDay(k)){const d=dayNet(k);days.push(d);tot+=d.v;
+  if(k.slice(8)==String(monDays(k)).padStart(2,'0')){const m=k.slice(0,7),inc=entries.filter(e=>e.type==='income'&&!isRefund(e)&&e.date.slice(0,7)===m).reduce((a,e)=>a+amt(e),0),x=inc-totalBudget();if(inc>0&&x>0){sal.push({m,v:x,k});tot+=x}}}
+ for(const w of wishes())if(w.bought)tot-=+w.price||0;
+ return {tot,days,sal}}
+function wishState(){const L=wishLedger();let left=L.tot;const list=wishes().filter(w=>!w.bought).map(w=>{const p=+w.price||0,a=Math.max(0,Math.min(p,left));left-=a;return {w,alloc:a,lit:p>0?Math.min(WN,Math.floor(a/(p/WN)+1e-9)):0,full:p>0&&a>=p-.005}});return Object.assign(L,{list,spare:Math.max(0,left)})}
+const WICONS={
+ phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="#F3DFA8"/><rect x="8.3" y="4.6" width="7.4" height="13.6" rx="1" fill="#24201D"/>',
+ bag:'<path d="M5 9h14l-1.4 11H6.4z" fill="#F3DFA8"/><path d="M9 9V7a3 3 0 0 1 6 0v2" stroke="#F3DFA8" stroke-width="1.6" fill="none"/>',
+ plane:'<path d="M2 14l9-2 3-8 2 1-1 7 6 1v2l-6 1 1 6-2 1-3-7-9-1z" fill="#F3DFA8"/>',
+ house:'<path d="M3 11 12 4l9 7v9H3z" fill="#F3DFA8"/><rect x="10" y="14" width="4" height="6" fill="#24201D"/>',
+ car:'<path d="M3 15l2-5.5A2 2 0 0 1 7 8h10a2 2 0 0 1 2 1.5L21 15v3H3z" fill="#F3DFA8"/><circle cx="7.5" cy="18" r="2" fill="#24201D"/><circle cx="16.5" cy="18" r="2" fill="#24201D"/>',
+ laptop:'<rect x="5" y="5" width="14" height="10" rx="1.5" fill="#F3DFA8"/><rect x="6.5" y="6.5" width="11" height="7" fill="#24201D"/><path d="M2.5 17h19l-1.5 2.5h-16z" fill="#F3DFA8"/>',
+ camera:'<rect x="2.5" y="7" width="19" height="13" rx="3" fill="#F3DFA8"/><path d="M8 7l1.5-2.5h5L16 7z" fill="#F3DFA8"/><circle cx="12" cy="13.5" r="3.8" fill="#24201D"/>',
+ gift:'<rect x="4" y="10" width="16" height="10" rx="1.5" fill="#F3DFA8"/><rect x="3" y="7" width="18" height="4" rx="1" fill="#F3DFA8"/><rect x="11" y="7" width="2" height="13" fill="#24201D"/><path d="M12 7C10 3 6.5 4 8 7M12 7c2-4 5.5-3 4 0" stroke="#F3DFA8" stroke-width="1.6" fill="none"/>'};
+function wIcon(name){const n=String(name||'').toLowerCase();return /手机|phone|iphone|华为|小米|三星/.test(n)?'phone':/包|bag|lv|香奈儿/.test(n)?'bag':/旅|机票|飞|trip|度假|日本|泰国/.test(n)?'plane':/房|首付|家|公寓/.test(n)?'house':/车|car|特斯拉/.test(n)?'car':/电脑|mac|laptop|ipad|平板/.test(n)?'laptop':/相机|camera|镜头/.test(n)?'camera':'gift'}
+const wSvg=(k,st)=>'<svg viewBox="0 0 24 24"'+(st?' style="'+st+'"':'')+'>'+(WICONS[k]||WICONS.gift)+'</svg>';
+function wEta(st,it){const rest=(+it.w.price||0)-it.alloc;if(rest<=0)return '已经攒够了';const d=st.days.slice(-14);const avg=d.length?d.reduce((a,x)=>a+x.v,0)/d.length:0;
+ if(avg<=0.01)return d.length<3?'攒几天就能估出要多久':'最近没省下钱，先稳住';const before=st.list.slice(0,st.list.indexOf(it)).reduce((a,x)=>a+((+x.w.price||0)-x.alloc),0);
+ const n=Math.ceil((rest+before)/avg),t=new Date();t.setDate(t.getDate()+n);return '照这个速度，大约 '+(t.getMonth()+1)+' 月 '+t.getDate()+' 日攒满'}
+function renderWish(){const box=$('#wishBox');if(!box)return;const st=wishState(),top=st.list[0];
+ let h='<div class="wtop"><h2>心愿</h2><button class="btn ghost" id="wAdd">＋ 新心愿</button></div>';
+ if(!top){h+='<div class="wcard wempty">'+wSvg('gift','width:56px;height:56px;opacity:.9')+'<b>想攒钱买点什么？</b><p>每晚 '+settleH()+':00 结算一次，今天没花完的预算会攒进心愿，月底工资结余也算。每攒够 1/40 就点亮一块碎片。</p><button class="btn pri" id="wAdd2">定一个心愿</button></div>'}
+ else{const p=+top.w.price||0,last=st.days[st.days.length-1],crack=last&&last.v<0&&!top.full;
+  let cells='';for(let i=0;i<WN;i++)cells+='<i class="'+(i<top.lit?'f':i===top.lit&&crack?'x':'')+'" style="--d:'+(i*18)+'ms"></i>';
+  h+='<div class="wcard" data-w="'+esc(top.w.id)+'"><div class="wname">'+esc(top.w.name)+'</div><div class="wmos">'+wSvg(top.w.icon||wIcon(top.w.name),'')+'<div class="wgrid">'+cells+'</div></div>'+
+   '<div class="wsub">'+top.lit+' / '+WN+' 块 · 每块 '+money(p/WN)+'</div><div class="wbig"><b class="num">'+money(top.alloc)+'</b><span> / '+money(p)+'</span></div><div class="wsub">'+wEta(st,top)+'</div>'+
+   (top.full?'<button class="btn pri" id="wBuy" style="margin-top:12px">攒够了！已经买了</button>':'')+'</div>';
+  const log=[...st.days.slice(-7).map(d=>({k:d.k,t:'能花 '+money(d.b)+' · 花了 '+money(d.sp),v:d.v})),...st.sal.filter(s=>s.k>=(st.days.slice(-7)[0]||{}).k).map(s=>({k:s.k+'z',t:(+s.m.slice(5))+' 月工资结余 '+money(s.v),v:s.v}))].sort((a,b)=>a.k<b.k?1:-1);
+  if(log.length)h+='<div class="wlog">'+log.map(x=>'<div><span>'+esc(x.k.slice(5,10).replace('-','/'))+'</span><span>'+x.t+'</span><b class="'+(x.v<0?'neg':'')+'">'+(x.v<0?'−'+money(-x.v):'+'+money(x.v))+'</b></div>').join('')+'</div>';
+  if(st.list.length>1)h+='<div class="wrows">'+st.list.slice(1).map(it=>'<button class="wrow" data-w="'+esc(it.w.id)+'">'+wSvg(it.w.icon||wIcon(it.w.name),'')+'<span><b>'+esc(it.w.name)+'</b><small>'+money(it.alloc)+' / '+money(+it.w.price||0)+' · '+it.lit+'/'+WN+'</small><i><u style="width:'+(it.alloc/(+it.w.price||1)*100)+'%"></u></i></span></button>').join('')+'</div>'}
+ const done=wishes().filter(w=>w.bought);if(done.length)h+='<div class="wdone"><h3>已达成</h3>'+done.map(w=>'<span>'+wSvg(w.icon||wIcon(w.name),'')+esc(w.name)+'</span>').join('')+'</div>';
+ box.innerHTML=h;
+ $('#wAdd').onclick=()=>wishSheet();if($('#wAdd2'))$('#wAdd2').onclick=()=>wishSheet();
+ box.querySelectorAll('[data-w]').forEach(el=>el.onclick=ev=>{if(ev.target.closest('#wBuy'))return;wishSheet(wishes().find(w=>w.id===el.dataset.w))});
+ if($('#wBuy'))$('#wBuy').onclick=()=>buyWish(top.w)}
+function wishSheet(w){const isNew=!w;w=w||{name:'',price:''};
+ openSheet('<h3>'+(isNew?'新心愿':'心愿')+'</h3><label class="f">想要什么<input id="wN" value="'+esc(w.name)+'" placeholder="例如 新手机"></label><label class="f">多少钱（'+csym()+'）<input id="wP" type="number" inputmode="decimal" min="1" value="'+esc(w.price)+'"></label>'+
+  (isNew?'':'<div class="btnrow" style="margin-top:4px"><button class="btn" id="wTop">放到最前面</button><button class="btn" id="wDel">删除</button></div>')+'<div class="btnrow"><button class="btn pri" id="wSave">'+(isNew?'开始攒':'保存')+'</button></div>');
+ $('#wSave').onclick=()=>{const name=$('#wN').value.trim(),price=+$('#wP').value;if(!name)return toast('写一下想要什么');if(!(price>0))return toast('写一下多少钱');
+  if(isNew){wishes().push({id:uid(),name,price,icon:wIcon(name),ct:Date.now()});if(!settings.wishStart){settings.wishStart=nextDay(closedUntil());settings.wishSeen=closedUntil()}}else{w.name=name;w.price=price;w.icon=wIcon(name)}
+  saveWishes();closeSheet(false);renderWish();toast(isNew?'心愿定好了，今晚 '+settleH()+':00 第一次结算':'已保存')};
+ if(!isNew){$('#wTop').onclick=()=>{const a=wishes();a.splice(a.indexOf(w),1);a.unshift(w);saveWishes();closeSheet(false);renderWish()};
+  $('#wDel').onclick=()=>{if(!confirm('删除「'+w.name+'」？攒的钱会留给下一个心愿。'))return;const a=wishes();a.splice(a.indexOf(w),1);saveWishes();closeSheet(false);renderWish()}}}
+function buyWish(w){editor({id:uid(),type:'expense',amount:+w.price||0,what:w.name,merchant:'',category:'购物',date:today(),note:'',kind:'',source:'wish',items:[],wishId:w.id,book:curBook().id},true)}
+function settleCheck(){if(!settings.wishStart||!wishes().length||document.hidden)return;const end=closedUntil();if((settings.wishSeen||'')>=end)return;if($('#sheet').classList.contains('on')||$('#guide').classList.contains('on'))return;
+ const st=wishState(),from=settings.wishSeen||'',ds=st.days.filter(d=>d.k>from),net=ds.reduce((a,d)=>a+d.v,0)+st.sal.filter(s=>s.k>from).reduce((a,s)=>a+s.v,0);
+ settings.wishSeen=end;saveLocal();if(!ds.length)return;const top=st.list[0];const one=ds.length===1?ds[0]:null;
+ openSheet('<h3>'+(one?'今晚结算 · '+(+end.slice(5,7))+'月'+(+end.slice(8))+'日':'补上 '+ds.length+' 天的结算')+'</h3><div class="wset'+(net<0?' bad':'')+'"><div class="wgem">'+(top?wSvg(top.w.icon||wIcon(top.w.name),''):'')+'</div>'+
+  '<b>'+(net>=0?(top?'「'+esc(top.w.name)+'」攒进 '+money(net):'省下 '+money(net)):'超支 '+money(-net)+'，碎片裂了一点')+'</b>'+
+  (one?'<p>今天能花 '+money(one.b)+'，花了 '+money(one.sp)+'</p>':'')+(top?'<p>现在 '+top.lit+' / '+WN+' 块 · '+money(top.alloc)+' / '+money(+top.w.price||0)+'</p>':'')+'</div><div class="btnrow"><button class="btn pri" id="wOk">收下</button></div>');
+ $('#wOk').onclick=()=>closeSheet(false);if(net>0&&navigator.vibrate)navigator.vibrate(30)}
 
 /* ---------- guide ---------- */
 const GK='yipai-guide-v1';
@@ -951,7 +1062,7 @@ function guidePages(){const b=+curBook().budget||0;return [
   [PIPS(3),'多云 · 云遮','欲望 50% 到 75%',1,'云越聚越多，光时有时无。'],
   [PIPS(4),'蔽日 · 蔽月','欲望超过 75%',1,'云把太阳或月亮整个遮住。传说貂蝉拜月时，月亮羞得躲进云里，这就是「闭月」。']])],
  ['g6','<h2>预支</h2><p>话费、月票、订阅、房租这种管一段时间的花销，会按天分摊：每天只扣一天的份，还没到的天数在格子里显示成<b>斜纹</b>。</p><p>这样月初交房租，太阳不会一下子就坠下去。</p>'],
- ['g7','<h2>先定一个预算</h2><p>「'+esc(curBook().name)+'」每个月打算花多少？以后可以在「设置」里改。</p><label class="gbud"><span>€</span><input id="gBudget" type="number" inputmode="decimal" min="0" step="10" placeholder="例如 1000" value="'+(b||'')+'"></label>']]}
+ ['g7','<h2>先定一个预算</h2><p>「'+esc(curBook().name)+'」每个月打算花多少？以后可以在「设置」里改。</p><label class="gbud"><span>'+esc(csym())+'</span><input id="gBudget" type="number" inputmode="decimal" min="0" step="10" placeholder="例如 1000" value="'+(b||'')+'"></label>']]}
 let gIdx=0,gN=0;
 function openGuide(at){const P=guidePages();gN=P.length;$('#gPages').innerHTML=P.map(x=>'<section class="gp" id="'+x[0]+'"><div>'+x[1]+'</div></section>').join('');
  $('#gDots').innerHTML=P.map(()=>'<i></i>').join('');const g=$('#guide');g.classList.add('on');
@@ -989,10 +1100,11 @@ acctUI();
 if(canSync())sync();
 authFromLink();
 if(sbOn()&&!authed()&&!settings.authAsked&&!/access_token=/.test(location.hash))setTimeout(()=>{if(!$('#sheet').classList.contains('on'))loginSheet(true)},600);
+setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(settleCheck,800)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797448380';
+const APPV='1797449591';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
