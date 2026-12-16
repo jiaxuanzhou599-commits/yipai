@@ -254,7 +254,6 @@ label.f input,label.f select,label.f textarea{display:block;width:100%;margin-to
   <div class="donut" id="donut"></div>
   <div class="seg c" id="ctMode"><button data-m="out" aria-pressed="true">支出</button><button data-m="in" aria-pressed="false">收入</button></div>
   <div id="ctRows"></div></section>
- <section class="sec"><h3><i class="hi">♥</i>必需品 vs 欲望消费</h3><div class="bars" id="sNW"></div></section>
  <section class="sec"><h3><i class="hi">≡</i><span id="tbTitle">周账单汇总 (EUR)</span></h3>
   <div class="tbl"><table><thead><tr><th>日期</th><th>支出</th><th>收入</th><th>结余</th></tr></thead><tbody id="tb"></tbody></table></div></section>
  <section class="sec"><h3><i class="hi">▦</i><span id="galTitle">这周买了什么</span><small id="sCount"></small></h3>
@@ -759,7 +758,7 @@ function renderStats(){
  // need / want
  let need=0,want=0;list.filter(e=>!isIn(e)).forEach(e=>{if(e.items&&e.items.length){let s=0;e.items.forEach(it=>{const p=+it.price||0;s+=p;if(it.kind==='want')want+=p;else if(it.kind==='need')need+=p});const rest=amt(e)-s;if(rest>0.005){if(e.kind==='want')want+=rest;else if(e.kind==='need')need+=rest}}else if(e.kind==='want')want+=amt(e);else if(e.kind==='need')need+=amt(e)});
  const nm=Math.max(need,want,1);
- $('#sNW').innerHTML='<div class="b"><span>必需品</span><span class="t"><i style="width:'+(need/nm*100)+'%;background:var(--need)"></i></span><span class="num">'+eur(need)+'</span></div><div class="b"><span>欲望消费</span><span class="t"><i style="width:'+(want/nm*100)+'%;background:var(--want)"></i></span><span class="num">'+eur(want)+'</span></div>';
+ if($('#sNW'))$('#sNW').innerHTML='<div class="b"><span>必需品</span><span class="t"><i style="width:'+(need/nm*100)+'%;background:var(--need)"></i></span><span class="num">'+eur(need)+'</span></div><div class="b"><span>欲望消费</span><span class="t"><i style="width:'+(want/nm*100)+'%;background:var(--want)"></i></span><span class="num">'+eur(want)+'</span></div>';
  // table
  $('#tbTitle').textContent=word+'账单汇总 (EUR)';
  const cell=v=>'<td class="'+(v<0?'neg':v>0?'pos':'')+'">'+money(v)+'</td>';
@@ -829,7 +828,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797441207';
+const APPV='1797443183';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
