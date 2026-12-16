@@ -22,3 +22,11 @@
 
 6. **SQL Editor** → New query → 把 `social.sql` 全部粘进去 → **Run**。
    这一步建好友码、好友关系和「给好友看的摘要」三张表。别人只能看到你的昵称、欲望消费卡片（可以单笔隐藏）、和 TA 一起的心愿，看不到你的账本。
+
+## 商家 logo（2026-12-16 新增）
+
+7. **SQL Editor** → New query → 把 `logos.sql` 全部粘进去 → **Run**。（建 logo 缓存表和公开图片桶 `logos`）
+8. **Edge Functions** → Deploy a new function → **Via Editor**
+   - 名字填 `logo`，把 `functions/logo/index.ts` 全部粘进去 → Deploy
+   - 同样把 **Verify JWT** 关掉
+   - 不用再加密钥：它用的 `DEEPSEEK_API_KEY` 就是上面第 4 步那个
