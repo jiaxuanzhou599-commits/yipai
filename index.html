@@ -360,7 +360,7 @@ async function sync(){
 }
 function setSync(t){for(const id of ['#syncTip','#acctTip']){const el=$(id);if(el)el.textContent=t}}
 /* ---------- account (Supabase) ---------- */
-const SB={url:'',key:''};
+const SB={url:'https://bzviclbvqgdinvrmcqgm.supabase.co',key:'sb_publishable_vZOnyTag81lm4eq1nqZOWg_0JCCJCaU'};
 const AK='yipai-auth';
 let auth=null;try{auth=JSON.parse(localStorage.getItem(AK)||'null')}catch(e){}
 const sbOn=()=>!!(SB.url&&SB.key);
@@ -924,7 +924,7 @@ if(sbOn()&&!authed()&&!settings.authAsked&&!/access_token=/.test(location.hash))
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797447262';
+const APPV='1797447975';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
