@@ -697,18 +697,21 @@ const amt=e=>+e.amount||0,isIn=e=>e.type==='income';
 function nwSplit(e){const a=amt(e),o={need:0,want:0,none:0};if(e.items&&e.items.length){let s=0;e.items.forEach(it=>{const p=+it.price||0;s+=p;o[it.kind==='want'?'want':it.kind==='need'?'need':'none']+=p});const r=a-s;if(r>0.005)o[e.kind==='want'?'want':e.kind==='need'?'need':'none']+=r;const t=o.need+o.want+o.none;if(t>0&&Math.abs(t-a)>.005){const k=a/t;o.need*=k;o.want*=k;o.none*=k}}else o[e.kind==='want'?'want':e.kind==='need'?'need':'none']=a;return o}
 function arcP(r0,r1,a0,a1){const f=(r,a)=>(120+r*Math.cos(a)).toFixed(2)+' '+(120+r*Math.sin(a)).toFixed(2),L=a1-a0>Math.PI?1:0;if(a1-a0>=2*Math.PI-1e-6)a1=a0+2*Math.PI-1e-4;
  return 'M'+f(r1,a0)+'A'+r1+' '+r1+' 0 '+L+' 1 '+f(r1,a1)+'L'+f(r0,a1)+'A'+r0+' '+r0+' 0 '+L+' 0 '+f(r0,a0)+'Z'}
-const WPAL=['#E7B551','#C98A2E','#F0CF8A','#A86E1C','#D9A441','#F5DDA8'];
+// 朱柿·扶光 palette (Gemini, user-picked 2026-12-16)
+const CATCOL={超市:'#E2734C',餐饮:'#C26344',交通:'#9F5221',居住:'#8C735C',医疗:'#7A9385',通讯:'#B07A5E',购物:'#E09384',娱乐:'#A67384',旅行:'#C79A7A',其他:'#A8998C'};
+const WCATS=['购物','娱乐','旅行'];const catCol=(k,i)=>CATCOL[k]||PAL[i%PAL.length];
+const WPAL=['#E09384','#D58A42','#D26D77','#A67384','#E6A174','#C9877A'];
 function sunburst(pool,order,tot){const G={need:{},want:{},none:{}},S={need:0,want:0,none:0};
  pool.forEach(e=>{const o=nwSplit(e),c=e.category||'其他',add=(k,g,v)=>{if(v>0){G[k][g]=(G[k][g]||0)+v;S[k]+=v}};
   let wi=0;if(e.items&&e.items.length){const sc=o.want/Math.max(1e-9,e.items.filter(x=>x.kind==='want').reduce((t,x)=>t+(+x.price||0),0)+Math.max(0,amt(e)-e.items.reduce((t,x)=>t+(+x.price||0),0))*(e.kind==='want'?1:0));
    e.items.forEach(x=>{if(x.kind==='want'){const v=(+x.price||0)*(isFinite(sc)?sc:1);add('want',x.zh||x.name||c,v);wi+=v}})}
   add('need',c,o.need);add('none',c,o.none);add('want',c,o.want-wi)});
- const T=S.need+S.want+S.none||tot,IN={need:['必需','var(--need)'],want:['欲望','var(--want)'],none:['未标记','color-mix(in srgb,currentColor 18%,transparent)']};
+ const T=S.need+S.want+S.none||tot,IN={need:['必需','#D95338'],want:['欲望','#E6A174'],none:['未标记','color-mix(in srgb,currentColor 18%,transparent)']};
  let a=-Math.PI/2,inner='',outer='',lab='';const gap=.012;
  ['need','want','none'].forEach(k=>{if(S[k]<=0)return;const span=S[k]/T*2*Math.PI,a0=a;
   inner+='<path d="'+arcP(58,76,a0+gap/2,a0+span-gap/2)+'" fill="'+IN[k][1]+'"/>';
-  if(span>.35){const m=a0+span/2;inner+='<text x="'+(120+67*Math.cos(m))+'" y="'+(120+67*Math.sin(m)+4)+'" font-size="10" font-weight="700" text-anchor="middle" fill="'+(k==='none'?'currentColor':'#fff')+'">'+IN[k][0]+'</text>'}
-  let b=a0,wn=0;Object.entries(G[k]).sort((x,y)=>y[1]-x[1]).forEach(([c,v])=>{const sp=v/T*2*Math.PI,oi=order.indexOf(c),col=k==='want'?WPAL[(wn++)%WPAL.length]:PAL[Math.max(0,oi)%PAL.length];
+  if(span>.35){const m=a0+span/2;inner+='<text x="'+(120+67*Math.cos(m))+'" y="'+(120+67*Math.sin(m)+4)+'" font-size="10" font-weight="700" text-anchor="middle" fill="'+(k==='none'?'currentColor':k==='want'?'#5A2A1A':'#fff')+'">'+IN[k][0]+'</text>'}
+  let b=a0,wn=0;Object.entries(G[k]).sort((x,y)=>y[1]-x[1]).forEach(([c,v])=>{const sp=v/T*2*Math.PI,oi=order.indexOf(c),col=k==='want'?(WCATS.includes(c)?CATCOL[c]:WPAL[(wn++)%WPAL.length]):catCol(c,Math.max(0,oi));
    outer+='<path d="'+arcP(80,106,b+gap/2,b+sp-gap/2)+'" fill="'+col+'"'+(k==='want'?' opacity=".92"':'')+'/>';
    const fr=v/T;if(fr>=.05){const m=b+sp/2,lx=120+Math.cos(m)*114,ly=120+Math.sin(m)*114;lab+='<text x="'+lx+'" y="'+(ly+4)+'" font-size="12" fill="currentColor" text-anchor="'+(Math.cos(m)>=0?'start':'end')+'">'+esc(c)+' '+(fr*100).toFixed(0)+'%</text>'}
    b+=sp});a+=span});
@@ -751,7 +754,7 @@ function renderStats(){
   return s+(frac>=.04?'<text x="'+lx+'" y="'+ly+'" font-size="13" fill="currentColor" text-anchor="'+(Math.cos(mid)>=0?'start':'end')+'">'+(frac*100).toFixed(1)+'% '+esc(k)+'</text>':'')}).join(''):'<circle r="'+R+'" cx="120" cy="120" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="34"/>';
  $('#donut').innerHTML='<svg viewBox="-30 0 300 240" role="img" aria-label="分类占比">'+segs+'</svg><div class="ctr"><small>总'+(ctMode==='in'?'收入':'支出')+'</small><b class="num">'+eur(tot)+'</b></div>';
  if(ctMode!=='in'&&tot)$('#donut').innerHTML=sunburst(pool,cs.map(c=>c[0]),tot);
- $('#ctRows').innerHTML=cs.length?cs.map(([k,c],i)=>{const col=PAL[i%PAL.length],pct=(c.v/tot*100).toFixed(2),pv=pPool.filter(e=>(e.category||'其他')===k).reduce((a,e)=>a+amt(e),0),dl=c.v-pv;
+ $('#ctRows').innerHTML=cs.length?cs.map(([k,c],i)=>{const col=ctMode==='in'?PAL[i%PAL.length]:catCol(k,i),pct=(c.v/tot*100).toFixed(2),pv=pPool.filter(e=>(e.category||'其他')===k).reduce((a,e)=>a+amt(e),0),dl=c.v-pv;
   return '<button class="crow" data-c="'+esc(k)+'"><span class="ci" style="background:'+col+'">'+esc(k[0])+'</span><span><b>'+esc(k)+'</b> <small style="color:var(--mute)">'+pct+'%</small><span class="cb"><i style="width:'+pct+'%;background:'+col+'"></i></span></span><span class="r">'+(pv||c.v?'<span class="delta '+(dl>0?'up':'dn')+'">'+(dl>0?'▲':'▼')+' '+eur(Math.abs(dl))+'</span>':'')+'<span class="num">'+eur(c.v)+'</span><small>'+c.n+' 笔</small></span></button>'+
   (openCat===k?'<div class="csub">'+c.es.sort((a,b)=>b.date>a.date?1:-1).map(e=>'<button data-id="'+esc(e.id)+'"><span>'+esc(e.date.slice(5).replace('-','/'))+' '+esc(titleOf(e))+'</span><span class="num">'+eur(e.amount)+'</span></button>').join('')+'</div>':'')}).join('')
   :'<p class="status" style="padding:8px 0">这'+word+'还没有'+(ctMode==='in'?'收入':'支出')+'。</p>';
@@ -828,7 +831,7 @@ if(settings.ghToken)sync();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&settings.ghToken&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797443183';
+const APPV='1797446905';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
