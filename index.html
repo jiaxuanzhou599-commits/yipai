@@ -401,7 +401,7 @@ body.inset nav.tabs{display:none}
  <div id="frNo"><p class="lead">登录后会有自己的好友码。加上好友，就能一起开欲望池、一起攒心愿。</p><div class="btnrow"><button class="btn pri" id="frLogin">登录 / 注册</button></div></div>
 </section>
 <section class="spg" data-p="book" data-t="账本与预算">
- <label class="f"><span id="budgetLbl">每月预算（€）</span><input id="budget" type="number" inputmode="decimal" min="0" step="10"></label>
+ <label class="f"><span id="budgetLbl">每月预算（€）</span><input id="budget" type="text" inputmode="decimal" autocomplete="off" min="0" step="10"></label>
  <label class="f">币种<select id="curSel">
 </select></label>
  <div class="btnrow"><button class="btn" id="bookMgr">切换 / 新建账本</button></div>
@@ -820,7 +820,7 @@ function editor(e,isNew){
  '<h3>'+(isNew?'确认这笔账':'消费详情')+'</h3>'+
  (draft.wishId?'<div class="tip">这笔用心愿攒下的钱买，不扣这个月的预算。</div>':'')+(draft.type!=='income'&&typeof poolFriend==='function'&&poolFriend()?'<label class="chk"><input type="checkbox" id="fHide"'+(draft.hide?' checked':'')+'> 这笔不给 '+esc(poolFriend().name)+' 看（只显示金额）</label>':'')+(isNew&&n?'<div class="tip">AI 认出 '+n+' 件商品，并给每件标了“必需品 / 欲望”。不对就点一下改，然后保存。</div>':'')+
  (draft._img?'<img class="preview" src="'+draft._img+'" alt="小票">':'')+
- '<div class="grid2"><label class="f">金额（'+csym()+'）<input id="fAmt" type="number" inputmode="decimal" step="0.01" value="'+esc(draft.amount)+'"></label>'+
+ '<div class="grid2"><label class="f">金额（'+csym()+'）<input id="fAmt" type="text" inputmode="decimal" autocomplete="off" step="0.01" value="'+esc(draft.amount)+'"></label>'+
  '<label class="f">类型<select id="fType"><option value="expense"'+(draft.type!=='income'?' selected':'')+'>支出</option><option value="income"'+(draft.type==='income'?' selected':'')+'>收入</option></select></label></div>'+
  '<div class="grid2"><label class="f">分类<select id="fCat">'+cats.map(c=>'<option'+(c===draft.category?' selected':'')+'>'+c+'</option>').join('')+'</select></label>'+
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
@@ -830,7 +830,7 @@ function editor(e,isNew){
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
  '<div class="items" id="fItems">'+itemRows(draft.items||[])+'</div>'+
- '<div class="addit"><input id="nName" placeholder="买了什么，如：一瓶水"><input id="nPrice" type="number" inputmode="decimal" step="0.01" placeholder="'+csym()+'"><button class="btn" id="nAdd">添加</button></div>'+
+ '<div class="addit"><input id="nName" placeholder="买了什么，如：一瓶水"><input id="nPrice" type="text" inputmode="decimal" autocomplete="off" step="0.01" placeholder="'+csym()+'"><button class="btn" id="nAdd">添加</button></div>'+
  '<div class="btnrow">'+(isNew?'<button class="btn" id="fCancel">取消</button>':'<button class="btn del" id="fDel">删除</button>')+'<button class="btn pri" id="fSave">保存</button></div>'+
  '');
  {const sync=()=>{$('#fPerN').style.display=$('#fPer').value==='custom'?'block':'none'};$('#fPer').onchange=sync;sync()}
@@ -1108,6 +1108,7 @@ document.querySelectorAll('#v-set [data-go]').forEach(b=>b.onclick=()=>setPage(b
 $('#hAv').onclick=()=>showView('set');
 $('#bookMgr').onclick=bookSheet;
 $('#guideBtn').onclick=()=>openGuide();
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.inputMode==='decimal'&&/[,，]/.test(t.value)){const p=t.selectionStart;t.value=t.value.replace(/[,，]/g,'.');try{t.setSelectionRange(p,p)}catch(e){}}},true);
 let fbK='logo',fbSel=null;
 function fbRender(){const box=$('#fbPick');if(fbK!=='logo'){box.innerHTML='';return}
  const seen=new Set(),L=[];for(const e of [...entries].sort((a,b)=>(b.ts||0)-(a.ts||0))){if(e.type==='income'||e.noLogo)continue;if(!(localLogo(e)||brandOf(e)||logoFor(e,1)))continue;const k=(e.merchant||titleOf(e)).toLowerCase();if(seen.has(k))continue;seen.add(k);L.push(e);if(L.length>=12)break}
@@ -1259,7 +1260,7 @@ function renderWish(){const box=$('#wishBox');if(!box)return;const st=wishState(
  box.querySelectorAll('[data-w]').forEach(el=>el.onclick=ev=>{if(ev.target.closest('#wBuy'))return;const w=wishes().find(w=>w.id===el.dataset.w);if(w)wishSheet(w);else toast('这是 TA 建的心愿，要改名或删除得让 TA 来')});
  if($('#wBuy'))$('#wBuy').onclick=()=>buyWish(top.w)}
 function wishSheet(w){const isNew=!w;w=w||{name:'',price:''};
- openSheet('<h3>'+(isNew?'新心愿':'心愿')+'</h3><label class="f">想要什么<input id="wN" value="'+esc(w.name)+'" placeholder="例如 新手机"></label><label class="f">多少钱（'+csym()+'）<input id="wP" type="number" inputmode="decimal" min="1" value="'+esc(w.price)+'"></label>'+((typeof social!=='undefined'&&authed()&&social.friends.some(f=>f.status==='ok'))?'<label class="f">和谁一起攒<select id="wWith"><option value="">就我（只有我看得到）</option>'+social.friends.filter(f=>f.status==='ok').map(f=>'<option value="'+f.uid+'"'+(w.with===f.uid?' selected':'')+'>和 '+esc(f.name)+' 一起</option>').join('')+'</select></label>':'')+
+ openSheet('<h3>'+(isNew?'新心愿':'心愿')+'</h3><label class="f">想要什么<input id="wN" value="'+esc(w.name)+'" placeholder="例如 新手机"></label><label class="f">多少钱（'+csym()+'）<input id="wP" type="text" inputmode="decimal" autocomplete="off" min="1" value="'+esc(w.price)+'"></label>'+((typeof social!=='undefined'&&authed()&&social.friends.some(f=>f.status==='ok'))?'<label class="f">和谁一起攒<select id="wWith"><option value="">就我（只有我看得到）</option>'+social.friends.filter(f=>f.status==='ok').map(f=>'<option value="'+f.uid+'"'+(w.with===f.uid?' selected':'')+'>和 '+esc(f.name)+' 一起</option>').join('')+'</select></label>':'')+
   '<label class="f">计划多久攒到<select id="wDue"><option value="">不定，慢慢攒</option><option value="1">1 个月</option><option value="3">3 个月</option><option value="6">半年</option><option value="12">1 年</option><option value="d">选一个日期…</option></select></label><input id="wDueD" type="date" style="display:none;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)" value="'+esc(w.due||'')+'">'+
   '<div class="wpic"><img id="wPic" src="'+esc(w.name?wImg(w):imgUrl('Wrapped gift'))+'" alt=""><div><button class="btn" id="wPhoto">拍照或从相册选</button><button class="btn" id="wWeb">上网找一张图</button>'+(w.photo?'<button class="btn ghost" id="wPhotoX">用默认图</button>':'')+'<input type="file" id="wPhotoF" accept="image/*" hidden></div></div>'+
   (isNew?'':'<div class="btnrow" style="margin-top:4px"><button class="btn" id="wTop">放到最前面</button><button class="btn" id="wDel">删除</button></div>')+'<div class="btnrow"><button class="btn pri" id="wSave">'+(isNew?'开始攒':'保存')+'</button></div>');
@@ -1415,7 +1416,7 @@ function guidePages(){const b=+curBook().budget||0;return [
  ['gn','<h2>必需 · 欲望</h2><p>每样东西都会被标上一个：</p>'+gRows([['<svg viewBox="0 0 24 24"><path d="M4 10h16l-1.5 10h-13z" fill="#98897D"/><path d="M8 10a4 4 0 0 1 8 0" stroke="#FFF8F2" stroke-width="1.8" fill="none"/></svg>','必需','吃饭、买菜、房租、交通这些不得不花的。'],['<svg viewBox="0 0 24 24"><path d="M12 20s-8-4.7-8-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.8C20 15.3 12 20 12 20z" fill="#E7B551"/></svg>','欲望','零食、奶茶、衣服、烟酒这些「想要」的。AI 会先帮你标好，标错了点一下就能改。'],['<svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16" rx="3" fill="#FFF8F2"/><rect x="3" y="4.5" width="18" height="5" rx="2" fill="#6B7FA8"/><path d="M7 13h10M7 16.5h6" stroke="#6B7FA8" stroke-width="1.6" stroke-linecap="round"/></svg>','自动分摊','话费、月票、订阅、房租这种管一段时间的，AI 会认出来，按天分摊。在设置的「周期账单」里能看到全部。']])+'<p class="gnote">欲望占得越多，头顶的云就越多。</p>'],
  ['gwish','<h2>心愿</h2><p>底部第二个标签。写下一个想攒钱买的东西，比如一台相机、一趟日本旅行。</p>'+gRows([['<svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15A7.5 7.5 0 0 1 15 3z" fill="#F0C064"/></svg>','每晚结算','每天晚上（默认 22:00）算一次：今天没花完的预算，攒进心愿。'],['<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="#7FB08A"/><circle cx="12" cy="12" r="3" fill="#FFF8F2"/></svg>','工资结余也算','月底收入减掉预算，多出来的部分也会攒进去。'],['<svg viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="5" rx="1" fill="rgba(255,255,255,.18)"/><rect x="9" y="3" width="5" height="5" rx="1" fill="rgba(255,255,255,.18)"/><rect x="15" y="3" width="5" height="5" rx="1" fill="rgba(255,255,255,.18)"/><rect x="3" y="9" width="5" height="5" rx="1" fill="#F0C064"/><rect x="9" y="9" width="5" height="5" rx="1" fill="#F0C064"/><rect x="15" y="9" width="5" height="5" rx="1" fill="#F0C064"/><rect x="3" y="15" width="5" height="5" rx="1" fill="#F0C064"/><rect x="9" y="15" width="5" height="5" rx="1" fill="#F0C064"/><rect x="15" y="15" width="5" height="5" rx="1" fill="#F0C064"/></svg>','一块块点亮','心愿的图片被切成 36 块碎片，攒得越多亮得越多，攒满就能去买啦。']])+''],
  ['gpool','<h2>欲望池</h2><p>和好友、对象一起管住手。在设置的「好友与欲望池」里，把你的好友码发给对方，加上好友后点「开欲望池」。</p>'+gRows([['<svg viewBox="0 0 24 24"><path d="M3 13h18v2a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z" fill="#6B9BD1"/><path d="M5 13c2-1.5 4-1.5 7 0s5 1.5 7 0" stroke="#FFF8F2" stroke-width="1.4" fill="none"/><circle cx="8" cy="6" r="3" fill="#D95338"/><circle cx="16" cy="6" r="3" fill="#6B7FA8"/></svg>','两个人一个池','两个人每天能花在「欲望」上的钱放进同一个池子，先花先得，谁超了两个人都受影响。'],['<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="5" fill="#D95338"/><circle cx="17" cy="12" r="5" fill="#6B7FA8"/><text x="12" y="14.5" font-size="7" text-anchor="middle" font-weight="800" fill="#FFF8F2">VS</text></svg>','对着看','心愿页会多出「欲望池」：左边是你，右边是 TA，今天谁买了什么、花了多少，一目了然。'],['<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z" fill="#E9E2DA"/><circle cx="12" cy="12" r="3" fill="#3A1A10"/><path d="M4 20 20 4" stroke="#D95338" stroke-width="2" stroke-linecap="round"/></svg>','不想给 TA 看','某一笔不想让对方看到，记账时勾上「这笔不给 TA 看」，只算钱不显示内容。'],['<svg viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="12" rx="2" fill="#D95338"/><rect x="2.5" y="6.5" width="19" height="4" rx="1.5" fill="#E6A174"/><path d="M12 6.5V21" stroke="#F0C064" stroke-width="2.2"/></svg>','一起攒心愿','大件可以两个人一起攒；想偷偷准备的礼物，就只放在自己的心愿里。']])+''],
- ['g7','<h2>先定一个预算</h2><p>「'+esc(curBook().name)+'」用什么钱记账、每个月打算花多少？以后可以在「设置」里改。</p>'+(entries.some(e=>bookOf(e)===curBook().id)?'':'<div class="gcur">'+CURS.map(c=>'<button type="button" data-c="'+c[0]+'"'+(c[0]===bookCur(curBook())?' class="on"':'')+'>'+c[2]+' '+esc(c[1].trim())+'</button>').join('')+'</div>')+'<label class="gbud"><span id="gSym">'+esc(csym())+'</span><input id="gBudget" type="number" inputmode="decimal" min="0" step="10" placeholder="例如 1000" value="'+(b||'')+'"></label>']]}
+ ['g7','<h2>先定一个预算</h2><p>「'+esc(curBook().name)+'」用什么钱记账、每个月打算花多少？以后可以在「设置」里改。</p>'+(entries.some(e=>bookOf(e)===curBook().id)?'':'<div class="gcur">'+CURS.map(c=>'<button type="button" data-c="'+c[0]+'"'+(c[0]===bookCur(curBook())?' class="on"':'')+'>'+c[2]+' '+esc(c[1].trim())+'</button>').join('')+'</div>')+'<label class="gbud"><span id="gSym">'+esc(csym())+'</span><input id="gBudget" type="text" inputmode="decimal" autocomplete="off" min="0" step="10" placeholder="例如 1000" value="'+(b||'')+'"></label>']]}
 let gIdx=0,gN=0;
 function openGuide(at){const P=guidePages();gN=P.length;$('#gPages').innerHTML=P.map(x=>'<section class="gp" id="'+x[0]+'"><div>'+x[1]+'</div></section>').join('');
  $('#gDots').innerHTML=P.map(()=>'<i></i>').join('');const g=$('#guide');g.classList.add('on');
@@ -1462,7 +1463,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797525280';
+const APPV='1797539273';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
