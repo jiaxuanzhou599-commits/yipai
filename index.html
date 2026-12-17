@@ -700,12 +700,12 @@ function icoFor(e){const ll=localLogo(e);if(ll)return brandIco(e,'ico');const b=
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pdate=k=>new Date(k+'T12:00');
 const monDays=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
-function perEnd(e){if(!e.per)return null;const d=pdate(e.date);if(e.per==='mon')return new Date(d.getFullYear(),d.getMonth()+1,1,12);const m=/^m(\d+)$/.exec(e.per),dd=/^d(\d+)$/.exec(e.per);
+function perEnd(e){if(!e.per)return null;const d=pdate(e.date);if(e.per==='mon'||e.per==='mall')return new Date(d.getFullYear(),d.getMonth()+1,1,12);const m=/^m(\d+)$/.exec(e.per),dd=/^d(\d+)$/.exec(e.per);
  if(m){const t=new Date(d.getFullYear(),d.getMonth()+ +m[1],1,12);t.setDate(Math.min(d.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return t}
  if(dd){const t=new Date(d);t.setDate(t.getDate()+ +dd[1]);return t}return null}
-function perDays(e){if(e.per==='mon')return monDays(e.date)-(+e.date.slice(8))+1;const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
-function share(e,k){if(e.wishId||(e.type==='income'&&e.category!=='退款'))return 0;const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)&&k>=e.date?a/perDays(e)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
-const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'摊到月底';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':m[1]==='1'?'分摊到下月同日':'分摊 '+m[1]+' 个月';return'分摊 '+perDays(e)+' 天'};
+function perDays(e){if(e.per==='mall')return monDays(e.date);if(e.per==='mon')return monDays(e.date)-(+e.date.slice(8))+1;const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
+function share(e,k){if(e.wishId||(e.type==='income'&&e.category!=='退款'))return 0;const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mall')return k.slice(0,7)===e.date.slice(0,7)?a/perDays(e)*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)&&k>=e.date?a/perDays(e)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
+const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'摊到月底';if(e.per==='mall')return'分摊本月';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':m[1]==='1'?'分摊到下月同日':'分摊 '+m[1]+' 个月';return'分摊 '+perDays(e)+' 天'};
 const MOON=f=>{const k=Math.max(.08,Math.min(1,f));if(k>.97)return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F3DFA8"/></svg>';const rx=(10*Math.abs(2*k-1)).toFixed(2);
  return '<svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 1 12 22A'+rx+' 10 0 0 '+(k>.5?1:0)+' 12 2Z" fill="#F3DFA8"/></svg>'};
 const TIERS=[[.75,'满月'],[.5,'盈凸'],[.25,'弦月'],[-1e9,'残月']];
@@ -791,7 +791,7 @@ function render(){try{homeAv()}catch(e){}
   return '<section class="day"><h2><span>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+'周'+'日一二三四五六'[dt.getDay()]+'</span><span class="num">支出 '+eur(out)+'</span></h2>'+
   days[d].map(e=>{const n=(e.items||[]).length;
    const strip=n?'<small class="strip">'+esc(e.items.slice(0,6).map(i=>i.zh||i.name).join('、'))+(n>6?' 等':'')+'</small>':'';
-   const ttl=titleOf(e),sub=[e.category,e.per==='mon'?'':perLabel(e),e.merchant&&e.merchant!==ttl?e.merchant:'',(n>1||(n&&ttl===e.merchant))?n+' 件商品':''].filter(Boolean).join(' · ');
+   const ttl=titleOf(e),sub=[e.category,e.per==='mon'||e.per==='mall'?'':perLabel(e),e.merchant&&e.merchant!==ttl?e.merchant:'',(n>1||(n&&ttl===e.merchant))?n+' 件商品':''].filter(Boolean).join(' · ');
    return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b><small>'+esc(sub)+'</small>'+'</span><span class="amt num'+(e.type==='income'?' in':'')+'">'+(e.type==='income'?'+':'-')+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join('')
  :'<div class="empty">这个月还没有记录。<br>拍一张小票，或说一句“午饭 12 块 5”试试。</div>';
  renderStats();
@@ -826,7 +826,7 @@ function editor(e,isNew){
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
   (books().length>1?'<label class="f">账本<select id="fBook">'+books().map(b=>'<option value="'+esc(b.id)+'"'+(b.id===draft.book?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label>':'')+
   '<label class="f">商家（可不填）<input id="fMer" value="'+esc(draft.merchant||'')+'"></label>'+
- "<label class=\"f\">分摊（按天平均扣）<select id=\"fPer\">"+[['','不分摊'],['mon','从这天摊到月底'],['d28','28 天'],['m1','到下个月同一天'],['m12','1 年']].concat(/^m\d+$/.test(draft.per||'')&&!['m1','m12'].includes(draft.per)?[[draft.per,draft.per.slice(1)+' 个月']]:[]).concat([['custom','自定义天数…']]).map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&draft.per!=='d28')?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
+ "<label class=\"f\">分摊（按天平均扣）<select id=\"fPer\">"+[['','不分摊'],['mall','分摊本月（1 号到月底）'],['mon','从这天摊到月底'],['d28','28 天'],['m12','1 年']].concat(/^m\d+$/.test(draft.per||'')&&draft.per!=='m12'?[[draft.per,draft.per==='m1'?'到下个月同一天':draft.per.slice(1)+' 个月']]:[]).concat([['custom','自定义天数…']]).map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&draft.per!=='d28')?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
  '<div class="items" id="fItems">'+itemRows(draft.items||[])+'</div>'+
@@ -844,7 +844,7 @@ function editor(e,isNew){
   const tgt=i<0?draft:draft.items[i];tgt.kind=tgt.kind===k?'':k;
   c.parentNode.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===tgt.kind));
   if(draft.type!=='income'){const ek=effKind(draft),sel=$('#fPer');if(ek&&sel){const cur=sel.value==='custom'?(parseInt($('#fPerN').value)>0?'d'+parseInt($('#fPerN').value):''):sel.value,nv=perFor(draft,ek,cur);
-   if(nv!==cur){if(![...sel.options].some(o=>o.value===nv)){if(/^d\d+$/.test(nv)){sel.value='custom';$('#fPerN').value=nv.slice(1)}else{const o=document.createElement('option');o.value=nv;o.textContent=nv==='mon'?'摊到月底':nv.slice(1)+' 个月';sel.insertBefore(o,sel.lastElementChild);sel.value=nv}}else sel.value=nv;sel.onchange&&sel.onchange();toast('分摊已改为「'+sel.options[sel.selectedIndex].text+'」')}}}};
+   if(nv!==cur){if(![...sel.options].some(o=>o.value===nv)){if(/^d\d+$/.test(nv)){sel.value='custom';$('#fPerN').value=nv.slice(1)}else{const o=document.createElement('option');o.value=nv;o.textContent=nv==='mon'?'从这天摊到月底':nv==='mall'?'分摊本月（1 号到月底）':nv.slice(1)+' 个月';sel.insertBefore(o,sel.lastElementChild);sel.value=nv}}else sel.value=nv;sel.onchange&&sel.onchange();toast('分摊已改为「'+sel.options[sel.selectedIndex].text+'」')}}}};
  const orig=JSON.stringify(e);
  const collect=()=>{
   if($('#nName').value.trim())$('#nAdd').onclick();
@@ -904,7 +904,7 @@ function normalize(j,source){
   items:Array.isArray(j.items)?j.items.filter(i=>i&&(i.name||i.zh)).map(i=>({name:String(i.name||''),zh:String(i.zh||''),qty:+i.qty||1,price:+i.price||0,kind:i.kind==='want'?'want':i.kind==='need'?'need':'',img:(IMGSET.has(i.img)||LIMG.has(i.img))?i.img:''})):[]};if(IMGSET.has(j.img)||LIMG.has(j.img))e.img=j.img;
  const cs=e.type==='income'?INCATS:CATS;if(!cs.includes(e.category))e.category=cs[cs.length-1];
  {const dm=String(j.domain||'').toLowerCase().trim().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/\/.*$/,'');if(/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(dm))e.dom=dm}
- const okP=v=>/^(d\d+|m\d+|mon)$/.test(v||'');
+ const okP=v=>/^(d\d+|m\d+|mon|mall)$/.test(v||'');
  if(e.type!=='income'){if(okP(j.per))e.per=j.per;if(e.category==='订阅'&&!e.per)e.per='mon';
   if(j.per_need!=null||j.per_want!=null)e.perAlt={need:okP(j.per_need)?j.per_need:'',want:okP(j.per_want)?j.per_want:'mon'};
   if(effKind(e)==='want'&&!e.per)e.per=(e.perAlt&&e.perAlt.want)||'mon'}
@@ -1462,7 +1462,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797517649';
+const APPV='1797525280';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
