@@ -362,7 +362,7 @@ body.inset nav.tabs{display:none}
   <div class="seg" id="sPer"><button data-p="week" aria-pressed="true">周</button><button data-p="month" aria-pressed="false">月</button></div></div>
  <div class="pnav"><button id="pPrev" aria-label="上一期">‹</button><b id="sTitle"></b><button id="pNext" aria-label="下一期">›</button></div>
  <section class="sec"><h3><i class="hi">¥</i>收支统计</h3>
-  <div class="cards"><div><small>支出</small><b class="num" id="kOut"></b></div><div><small>收入</small><b class="num" id="kIn"></b></div><div><small>结余</small><b class="num" id="kNet"></b></div><div><small>日均支出</small><b class="num" id="kAvg"></b></div></div></section>
+  <div class="cards"><div><small>支出</small><b class="num" id="kOut"></b></div><div><small>收入</small><b class="num" id="kIn"></b></div><div><small>结余</small><b class="num" id="kNet"></b></div><div><small>本月日均已花</small><b class="num" id="kAvg"></b></div></div></section>
  <section class="sec"><h3><i class="hi">▮</i><span id="chTitle">支出统计图</span><small id="chAvg"></small></h3>
   <div class="pick" id="chPick"></div>
   <div class="chart" id="chart"></div>
@@ -703,9 +703,9 @@ const monDays=k=>new Date(+k.slice(0,4),+k.slice(5,7),0).getDate();
 function perEnd(e){if(!e.per)return null;const d=pdate(e.date);if(e.per==='mon')return new Date(d.getFullYear(),d.getMonth()+1,1,12);const m=/^m(\d+)$/.exec(e.per),dd=/^d(\d+)$/.exec(e.per);
  if(m){const t=new Date(d.getFullYear(),d.getMonth()+ +m[1],1,12);t.setDate(Math.min(d.getDate(),new Date(t.getFullYear(),t.getMonth()+1,0).getDate()));return t}
  if(dd){const t=new Date(d);t.setDate(t.getDate()+ +dd[1]);return t}return null}
-function perDays(e){if(e.per==='mon')return monDays(e.date);const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
-function share(e,k){if(e.wishId||(e.type==='income'&&e.category!=='退款'))return 0;const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)?a/monDays(e.date)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
-const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'分摊到本月每天';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':m[1]==='1'?'分摊到下月同日':'分摊 '+m[1]+' 个月';return'分摊 '+perDays(e)+' 天'};
+function perDays(e){if(e.per==='mon')return monDays(e.date)-(+e.date.slice(8))+1;const t=perEnd(e);return t?Math.max(1,Math.round((t-pdate(e.date))/864e5)):1}
+function share(e,k){if(e.wishId||(e.type==='income'&&e.category!=='退款'))return 0;const a=+e.amount||0,sg=e.type==='income'?-1:1;if(!e.per)return k===e.date?a*sg:0;if(e.per==='mon')return k.slice(0,7)===e.date.slice(0,7)&&k>=e.date?a/perDays(e)*sg:0;if(k<e.date)return 0;const t=perEnd(e);if(!t||k>=dkey(t))return 0;return a/perDays(e)*sg}
+const perLabel=e=>{if(!e.per)return'';if(e.per==='mon')return'摊到月底';const m=/^m(\d+)$/.exec(e.per);if(m)return m[1]==='12'?'分摊 1 年':m[1]==='1'?'分摊到下月同日':'分摊 '+m[1]+' 个月';return'分摊 '+perDays(e)+' 天'};
 const MOON=f=>{const k=Math.max(.08,Math.min(1,f));if(k>.97)return '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#F3DFA8"/></svg>';const rx=(10*Math.abs(2*k-1)).toFixed(2);
  return '<svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 1 12 22A'+rx+' 10 0 0 '+(k>.5?1:0)+' 12 2Z" fill="#F3DFA8"/></svg>'};
 const TIERS=[[.75,'满月'],[.5,'盈凸'],[.25,'弦月'],[-1e9,'残月']];
@@ -755,7 +755,7 @@ function game(s,B){
   const rest=allow-usedToday,over=rest<0,tom=left>1?free/(left-1):0;
   h+='<div class="sp">'+GI.bolt+'<div class="mid"><div class="hrow"><b>'+W_ST+'</b><span>'+(free<0?'<span class="debuff">'+W_HP+'耗尽</span>':over?'<span class="debuff">'+(D?'日珥喷发':'夜色太深')+'</span>':'还能花')+'</span></div>'+
    '<div class="bar2"><i style="width:'+Math.max(0,Math.min(1,allow>0?rest/allow:0))*100+'%;background:#FFF8F2"></i>'+(over?'<i style="width:100%;background:#FF8A4C"></i>':'')+'</div>'+
-   '<div class="hrow" style="margin-top:3px;opacity:.85;font-size:12px"><span>'+(allow>0?'今天额度 '+eur(allow)+' · 已花 '+eur(Math.max(0,usedToday)):'本月'+W_HP+'用完了')+'</span><span>'+(left>1&&allow>0?'明天 '+eur(Math.max(0,tom)):'')+'</span></div></div>'+
+   '<div class="hrow" style="margin-top:3px;opacity:.85;font-size:12px"><span>'+(allow>0?'今天额度 '+eur(allow)+' · 已花 '+eur(Math.max(0,usedToday)):'本月'+W_HP+'用完了')+'</span><span>'+(left>0?'今天起每天还能花 '+eur(Math.max(0,free)/left):'')+'</span></div></div>'+
    '<span class="v">'+(over?'−'+eur(-rest):eur(rest))+'</span></div>'}
  // demon
  const tg=s.need+s.want,r=tg?s.want/tg:0,lv=tg?Math.min(3,Math.floor(r*4)):0,lit=tg?lv+1:0;if(SKY)SKY.lvl=lv;
@@ -826,7 +826,7 @@ function editor(e,isNew){
  '<label class="f">日期<input id="fDate" type="date" value="'+esc(draft.date)+'"></label></div>'+
   (books().length>1?'<label class="f">账本<select id="fBook">'+books().map(b=>'<option value="'+esc(b.id)+'"'+(b.id===draft.book?' selected':'')+'>'+esc(b.name)+'</option>').join('')+'</select></label>':'')+
   '<label class="f">商家（可不填）<input id="fMer" value="'+esc(draft.merchant||'')+'"></label>'+
- "<label class=\"f\">分摊（按天平均扣）<select id=\"fPer\">"+[['','不分摊'],['mon','本月每一天（1 号到月底）'],['d28','28 天'],['m1','到下个月同一天'],['m12','1 年']].concat(/^m\d+$/.test(draft.per||'')&&!['m1','m12'].includes(draft.per)?[[draft.per,draft.per.slice(1)+' 个月']]:[]).concat([['custom','自定义天数…']]).map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&draft.per!=='d28')?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
+ "<label class=\"f\">分摊（按天平均扣）<select id=\"fPer\">"+[['','不分摊'],['mon','从这天摊到月底'],['d28','28 天'],['m1','到下个月同一天'],['m12','1 年']].concat(/^m\d+$/.test(draft.per||'')&&!['m1','m12'].includes(draft.per)?[[draft.per,draft.per.slice(1)+' 个月']]:[]).concat([['custom','自定义天数…']]).map(([v,t])=>'<option value=\"'+v+'\"'+((draft.per||'')===v||(v==='custom'&&/^d\d+$/.test(draft.per||'')&&draft.per!=='d28')?' selected':'')+'>'+t+'</option>').join('')+"</select></label><input id=\"fPerN\" type=\"number\" inputmode=\"numeric\" min=\"1\" placeholder=\"天数\" style=\"display:none;margin-top:6px;width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--bg2)\" value=\""+(/^d\d+$/.test(draft.per||'')?draft.per.slice(1):'')+"\">"+
  '<label class="f">备注<input id="fNote" value="'+esc(draft.note||'')+'"></label>'+
  (n?'':'<div class="chips" style="margin-top:12px"><button class="chip need" data-i="-1" data-k="need" aria-pressed="'+(draft.kind==='need')+'">必需品</button><button class="chip want" data-i="-1" data-k="want" aria-pressed="'+(draft.kind==='want')+'">欲望消费</button></div>')+
  '<div class="items" id="fItems">'+itemRows(draft.items||[])+'</div>'+
@@ -844,7 +844,7 @@ function editor(e,isNew){
   const tgt=i<0?draft:draft.items[i];tgt.kind=tgt.kind===k?'':k;
   c.parentNode.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===tgt.kind));
   if(draft.type!=='income'){const ek=effKind(draft),sel=$('#fPer');if(ek&&sel){const cur=sel.value==='custom'?(parseInt($('#fPerN').value)>0?'d'+parseInt($('#fPerN').value):''):sel.value,nv=perFor(draft,ek,cur);
-   if(nv!==cur){if(![...sel.options].some(o=>o.value===nv)){if(/^d\d+$/.test(nv)){sel.value='custom';$('#fPerN').value=nv.slice(1)}else{const o=document.createElement('option');o.value=nv;o.textContent=nv==='mon'?'本月每一天':nv.slice(1)+' 个月';sel.insertBefore(o,sel.lastElementChild);sel.value=nv}}else sel.value=nv;sel.onchange&&sel.onchange();toast('分摊已改为「'+sel.options[sel.selectedIndex].text+'」')}}}};
+   if(nv!==cur){if(![...sel.options].some(o=>o.value===nv)){if(/^d\d+$/.test(nv)){sel.value='custom';$('#fPerN').value=nv.slice(1)}else{const o=document.createElement('option');o.value=nv;o.textContent=nv==='mon'?'摊到月底':nv.slice(1)+' 个月';sel.insertBefore(o,sel.lastElementChild);sel.value=nv}}else sel.value=nv;sel.onchange&&sel.onchange();toast('分摊已改为「'+sel.options[sel.selectedIndex].text+'」')}}}};
  const orig=JSON.stringify(e);
  const collect=()=>{
   if($('#nName').value.trim())$('#nAdd').onclick();
@@ -868,7 +868,7 @@ $('#sGal').addEventListener('click',e=>{const c=e.target.closest('button');if(c)
 /* ---------- AI ---------- */
 const PROMPTF=()=>`你是一个记账助手。用户在西班牙生活。这个账本的币种是${curInfo(curCode())[2]}（${curCode()}）。今天是 ${today()}。
 从输入（小票照片、付款截图、或一句话）中提取一笔账，只输出 JSON，不要任何其他文字：
-{"type":"expense"|"income","currency":"小票或用户说的币种 ISO 代码，如 EUR CNY USD JPY；用户说「块」「元」「人民币」=CNY，「欧」=EUR，「美金」「刀」=USD，「日元」=JPY；没说就填 ${curCode()}","amount":数字(总额,按 currency 的原币种数字),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","domain":"商家官网域名，如 mercadona.es、lidl.es、primark.com、claude.ai、jd.com、meituan.com；国内外商家都要填；普通餐厅、小店、不确定就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一（音乐、视频、AI、云存储、App 等会员订阅一律选 订阅；merchant 填服务名，如 Claude、ChatGPT、Spotify、Netflix、爱奇艺）","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"mon"|"d28"|"dN"|"m1"|"m12"|"mN"(分摊：这笔钱要不要按天平均扣。一定要主动判断并填好，不要问用户。规则：手机话费/电话卡充值="d28"；地铁卡、公交卡、交通月票、房租、月度水电燃气网费宽带账单、Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员、云存储等每月固定的费用="mon"（摊到本月每一天，下个月再记下个月的）；双月账单="m2"；年费会员="m12"；在外面吃的正餐和请客聚餐（餐厅、火锅、烤肉、自助、麦当劳等快餐、外卖大餐）="mon"（摊到本月每一天）；超市买菜、零食、咖啡奶茶、打车、日用品、普通小件购物等一次性消费=""；衣服、外套、鞋、包、手机电脑平板耳机相机等电子产品、大小家电、家具床垫、锅具床品、眼镜、课程学费、年费年度会员等一次性付清的大件或长期用的东西：不管必需还是欲望都="mon"（钱是这个月花出去的，预算不结转到下个月，所以只摊到本月每一天，不要摊成一年或几年）；书=""；礼物、娱乐、演出门票、游戏、手办盲盒等欲望消费="mon"；凡是欲望消费（包括本可以在家做饭却去吃的 KFC、麦当劳、外卖、奶茶甜点）至少="mon"，不要让它只算在当天；大件分期付款「分N期」="mN"；另外必须同时填 per_need 和 per_want：假如这笔算必需/算欲望时分别该用的分摊值（规则同上；买菜等普通一次性必需品 per_need=""，大件必需品 per_need="mon"，欲望 per_want 至少 "mon"）。用户自己说了时长（如「这个月卡管 45 天」「分 3 个月」「摊到这个月」）以用户说的为准："d45"/"m3"/"mon"。收入一律=""),"per_need":"同 per 的取值","per_want":"同 per 的取值",
+{"type":"expense"|"income","currency":"小票或用户说的币种 ISO 代码，如 EUR CNY USD JPY；用户说「块」「元」「人民币」=CNY，「欧」=EUR，「美金」「刀」=USD，「日元」=JPY；没说就填 ${curCode()}","amount":数字(总额,按 currency 的原币种数字),"what":"具体买了什么，简短中文，如 泡泡玛特盲盒、一瓶水、宜家台灯、午饭牛肉面；小票商品很多时概括，如 超市采购","merchant":"商家名，如 Mercadona，不知道就空","domain":"商家官网域名，如 mercadona.es、lidl.es、primark.com、claude.ai、jd.com、meituan.com；国内外商家都要填；普通餐厅、小店、不确定就空","category":"${CATS.join('|')}|${INCATS.join('|')}之一（音乐、视频、AI、云存储、App 等会员订阅一律选 订阅；merchant 填服务名，如 Claude、ChatGPT、Spotify、Netflix、爱奇艺）","date":"YYYY-MM-DD(看不出就用今天)","note":"默认空字符串；只有用户明确说“备注……”时才填用户要求的内容","kind":"need"|"want"|""(整笔是必需还是欲望,没有商品明细时填),"per":""|"mon"|"d28"|"dN"|"m1"|"m12"|"mN"(分摊：这笔钱要不要按天平均扣。一定要主动判断并填好，不要问用户。规则：手机话费/电话卡充值="d28"；地铁卡、公交卡、交通月票、房租、月度水电燃气网费宽带账单、Claude/ChatGPT 等 AI 订阅、健身房、视频音乐会员、云存储等每月固定的费用="mon"（从这天摊到月底，下个月再记下个月的）；双月账单="m2"；年费会员="m12"；在外面吃的正餐和请客聚餐（餐厅、火锅、烤肉、自助、麦当劳等快餐、外卖大餐）="mon"（从这天摊到月底）；超市买菜、零食、咖啡奶茶、打车、日用品、普通小件购物等一次性消费=""；衣服、外套、鞋、包、手机电脑平板耳机相机等电子产品、大小家电、家具床垫、锅具床品、眼镜、课程学费、年费年度会员等一次性付清的大件或长期用的东西：不管必需还是欲望都="mon"（钱是这个月花出去的，预算不结转到下个月，所以只从这天摊到月底，不要摊成一年或几年）；书=""；礼物、娱乐、演出门票、游戏、手办盲盒等欲望消费="mon"；凡是欲望消费（包括本可以在家做饭却去吃的 KFC、麦当劳、外卖、奶茶甜点）至少="mon"，不要让它只算在当天；大件分期付款「分N期」="mN"；另外必须同时填 per_need 和 per_want：假如这笔算必需/算欲望时分别该用的分摊值（规则同上；买菜等普通一次性必需品 per_need=""，大件必需品 per_need="mon"，欲望 per_want 至少 "mon"）。用户自己说了时长（如「这个月卡管 45 天」「分 3 个月」「摊到这个月」）以用户说的为准："d45"/"m3"/"mon"。收入一律=""),"per_need":"同 per 的取值","per_want":"同 per 的取值",
 "img":"整笔最像的图片名（从图片清单里原样挑一个）","items":[{"name":"小票上的原文(西语)","zh":"简洁中文名","qty":数量,"price":该行总价,"kind":"need"|"want","img":"这个商品最像的图片名，从图片清单里原样挑一个"}]}
 图片清单（优先用前面这些小写英文名）：${[...LIMG].join('|')}|${IMGS.join('|')}
 规则：超市/餐厅/商店小票要逐行列出商品，把缩写还原成能看懂的中文（如 "LECHE ENTERA" -> "全脂牛奶"）；折扣行并入对应商品或忽略；不要把税、合计、找零当成商品。
@@ -1462,7 +1462,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797463400';
+const APPV='1797517649';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
