@@ -880,9 +880,9 @@ function itemRows(items){
  return items.map((it,i)=>{const f=icoName((it.zh||'')+' '+(it.name||''))||'box',zh=it.zh||it.name,q=it.qty&&it.qty!=1?' × '+it.qty:'';
   return '<div class="eIt"><span class="iic">'+ipPic(f)+'</span><div class="eNm"><b>'+esc(zh+q)+'</b>'+(it.name&&it.name!==it.zh?'<small>'+esc(it.name)+'</small>':'')+'</div>'+
   '<span class="ePr"><b class="num">'+eur(it.price)+'</b><button type="button" class="xdel" data-x="'+i+'" aria-label="删除这件">删除</button></span>'+nwSeg(i,it.kind)+'</div>'}).join('')}
-// confirm-sheet title: 1 item = its name, 2 = joined, more = "A、B等 N 件"
+// confirm-sheet title: 1 item = its name, more = "共 N 件商品"
 function itemsTitle(e){const n=(e.items||[]).map(i=>i.zh||i.name).filter(Boolean);
- if(!n.length)return e.what||e.merchant||e.category||'一笔';if(n.length<3)return n.join('、');return n.slice(0,2).join('、')+'等 '+n.length+' 件'}
+ if(!n.length)return e.what||e.merchant||e.category||'一笔';return n.length===1?n[0]:'共 '+n.length+' 件商品'}
 const PER_OPTS=[['','不分摊'],['mall','分摊本月（1 号到月底）'],['mon','从这天摊到月底'],['d28','28 天'],['m12','1 年']];
 const perText=v=>v==='mon'?'从这天摊到月底':v==='mall'?'分摊本月（1 号到月底）':v==='m1'?'到下个月同一天':/^m\d+$/.test(v)?v.slice(1)+' 个月':v;
 // the 分摊 select follows the entry's need/want (AI gives per_need / per_want)
@@ -1557,7 +1557,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797617379';
+const APPV='1797623176';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
