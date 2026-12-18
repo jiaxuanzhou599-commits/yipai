@@ -3,6 +3,19 @@ const CONST=[
  {n:'北斗七星',s:[[11.06,61.75,1.8],[11.03,56.38,2.4],[11.90,53.69,2.4],[12.26,57.03,3.3],[12.90,55.96,1.8],[13.40,54.93,2.2],[13.79,49.31,1.9]],l:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]]},
  {n:'猎户座',s:[[5.92,7.41,0.5,'255,196,150'],[5.42,6.35,1.6],[5.68,-1.94,1.8],[5.60,-1.20,1.7],[5.53,-0.30,2.2],[5.80,-9.67,2.1],[5.24,-8.20,0.1,'205,222,255']],l:[[0,1],[0,2],[1,4],[2,3],[3,4],[2,5],[4,6]]},
  {n:'仙后座',s:[[0.15,59.15,2.3],[0.68,56.54,2.2],[0.95,60.72,2.5],[1.43,60.24,2.7],[1.91,63.67,3.4]],l:[[0,1],[1,2],[2,3],[3,4]]}];
+const ZOD=[
+ {n:'白羊座',m:[3,21,4,19],s:[[2.12,23.46,2.0,'255,214,170'],[1.91,20.81,2.6],[1.89,19.29,3.9],[2.83,27.26,3.6]],l:[[3,0],[0,1],[1,2]]},
+ {n:'金牛座',m:[4,20,5,20],s:[[4.60,16.51,0.9,'255,190,140'],[5.44,28.61,1.7],[5.63,21.14,3.0],[4.33,15.63,3.7],[4.38,17.54,3.8],[4.48,19.18,3.5],[4.48,15.87,3.4],[4.01,12.49,3.5],[3.79,24.11,2.9]],l:[[0,2],[5,1],[3,4],[4,5],[3,6],[6,0],[3,7]]},
+ {n:'双子座',m:[5,21,6,21],s:[[7.58,31.89,1.6],[7.76,28.03,1.1,'255,205,160'],[6.63,16.40,1.9],[6.73,25.13,3.0],[6.38,22.51,2.9],[7.34,21.98,3.5],[7.07,20.57,3.8]],l:[[0,3],[3,4],[1,5],[5,6],[6,2],[0,1]]},
+ {n:'巨蟹座',m:[6,22,7,22],s:[[8.28,9.19,3.5],[8.74,18.15,3.9],[8.72,21.47,4.7],[8.97,11.86,4.3],[8.78,28.76,4.0]],l:[[0,1],[1,2],[2,4],[1,3]]},
+ {n:'狮子座',m:[7,23,8,22],s:[[10.14,11.97,1.4,'215,228,255'],[10.12,16.76,3.5],[10.33,19.84,2.0,'255,214,170'],[10.28,23.42,3.4],[9.88,26.01,3.9],[9.76,23.77,3.0],[11.24,20.52,2.6],[11.24,15.43,3.3],[11.82,14.57,2.1]],l:[[0,1],[1,2],[2,3],[3,4],[4,5],[2,6],[6,8],[8,7],[7,0]]},
+ {n:'室女座',m:[8,23,9,22],s:[[13.42,-11.16,1.0,'200,218,255'],[12.69,-1.45,2.7],[13.04,10.96,2.8],[12.93,3.40,3.4],[13.58,-0.60,3.4],[11.84,1.76,3.6],[12.33,-0.67,3.9]],l:[[0,1],[1,6],[6,5],[1,3],[3,2],[3,4],[4,0]]},
+ {n:'天秤座',m:[9,23,10,23],s:[[14.85,-16.04,2.8],[15.28,-9.38,2.6],[15.07,-25.28,3.3],[15.59,-14.79,3.9],[15.62,-28.14,3.6]],l:[[0,1],[1,3],[0,2],[3,4]]},
+ {n:'天蝎座',m:[10,24,11,22],s:[[16.49,-26.43,1.0,'255,160,120'],[16.09,-19.81,2.6],[16.01,-22.62,2.3],[15.98,-26.11,2.9],[16.35,-25.59,2.9],[16.60,-28.22,2.8],[16.84,-34.29,2.3],[16.86,-38.05,3.0],[16.91,-42.36,3.6],[17.20,-43.24,3.3],[17.62,-43.00,1.9],[17.79,-40.13,3.0],[17.71,-39.03,2.4],[17.56,-37.10,1.6]],l:[[1,2],[2,3],[2,4],[4,0],[0,5],[5,6],[6,7],[7,8],[8,9],[9,10],[10,11],[11,12],[12,13]]},
+ {n:'射手座',m:[11,23,12,21],s:[[18.40,-34.38,1.8],[18.92,-26.30,2.0],[19.04,-29.88,2.6],[18.35,-29.83,2.7],[18.47,-25.42,2.8],[18.10,-30.42,3.0],[18.76,-26.99,3.2],[19.12,-27.67,3.3]],l:[[5,3],[3,0],[0,5],[3,4],[4,6],[6,3],[6,1],[1,7],[7,2],[2,6],[2,0]]},
+ {n:'摩羯座',m:[12,22,1,19],s:[[20.30,-12.54,3.6],[20.35,-14.78,3.1],[20.77,-25.27,4.1],[20.86,-26.92,4.1],[21.44,-22.41,3.7],[21.78,-16.13,2.9],[21.67,-16.66,3.7],[21.10,-17.23,4.1]],l:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,1]]},
+ {n:'宝瓶座',m:[1,20,2,18],s:[[21.53,-5.57,2.9],[22.10,-0.32,2.9],[22.91,-15.82,3.3],[22.36,-1.39,3.8],[22.48,-0.02,3.6],[22.59,-0.12,4.0],[22.88,-7.58,3.7],[20.79,-9.50,3.8],[22.83,-13.59,4.0]],l:[[7,0],[0,1],[1,3],[3,4],[4,5],[3,6],[6,8],[8,2]]},
+ {n:'双鱼座',m:[2,19,3,20],s:[[2.03,2.76,3.8],[1.52,15.35,3.6],[1.76,9.16,4.3],[23.29,3.28,3.7],[23.99,6.86,4.0],[23.67,5.63,4.1],[23.47,6.38,4.3],[23.45,1.26,4.9],[23.70,1.78,4.5],[0.81,7.59,4.4],[1.05,7.89,4.3],[1.69,5.49,4.4]],l:[[3,6],[6,5],[5,8],[8,7],[7,3],[5,4],[4,9],[9,10],[10,11],[11,0],[0,2],[2,1]]}];
 function sky(host,n,opt){opt=opt||{};let c=host.querySelector('canvas.sky');if(c&&c._stop)c._stop();if(!c){c=document.createElement('canvas');c.className='sky';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';host.prepend(c)}
  const ctx=c.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);let W=0,H=0;
  const fit=()=>{W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)};fit();
@@ -16,7 +29,13 @@ function sky(host,n,opt){opt=opt||{};let c=host.querySelector('canvas.sky');if(c
   if(Math.random()<.45){const u=Math.random();x=u;y=bandY+(u-.5)*bandA+(Math.random()+Math.random()-1)*.12}
   const mag=6-4.6*Math.pow(Math.random(),3.5);stars.push(mk(x,y,mag))}
  // one real constellation, accurate relative positions
- let con=null;if(opt.con!==false){const C=CONST[Math.floor(Math.random()*CONST.length)];const d0=C.s.reduce((a,s)=>a+s[1],0)/C.s.length,cos=Math.cos(d0*Math.PI/180);
+ let con=null,real=null;
+ if(opt.real){const D=Math.PI/180;real={cons:[...ZOD,...CONST].map(C=>({n:C.n,l:C.l,s:C.s.map(q=>{const o=mk(0,0,q[2],q[3]);o.ra=q[0];o.de=q[1];return o})}))};
+  real.P=(ra,de,W,H)=>{const [la,lo]=opt.real(),sl=Math.sin(la*D),cl=Math.cos(la*D),d=Date.now()/864e5-10957.5,L=((280.46061837+360.98564736629*d+lo)%360+360)%360;
+   const h=(L-ra*15)*D,dd=de*D,sa=Math.sin(dd)*sl+Math.cos(dd)*cl*Math.cos(h),alt=Math.asin(sa)/D;if(alt<-1)return null;
+   let az=Math.atan2(-Math.cos(dd)*Math.sin(h),Math.sin(dd)*cl-Math.cos(dd)*sl*Math.cos(h))/D;az=(az+360)%360;
+   const sc=W/110,ys=Math.min(sc*1.1,H/85);return [W/2+(az-180)*sc*Math.cos(alt*D*.6),H-alt*ys,alt]}}
+ else if(opt.con!==false){const C=CONST[Math.floor(Math.random()*CONST.length)];const d0=C.s.reduce((a,s)=>a+s[1],0)/C.s.length,cos=Math.cos(d0*Math.PI/180);
   let pts=C.s.map(s=>[-s[0]*15*cos,-s[1]]);const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mnx=Math.min(...xs),mny=Math.min(...ys),sz=Math.max(Math.max(...xs)-mnx,Math.max(...ys)-mny);
   const scale=R(.32,.42),rot=R(-.5,.5),ox=R(.08,.55),oy=R(.1,.45);
   pts=pts.map(p=>{const u=(p[0]-mnx)/sz-.5,v=(p[1]-mny)/sz-.5;return [ox+scale*.5+scale*(u*Math.cos(rot)-v*Math.sin(rot))*(H/W||.5),oy+scale*.5+scale*(u*Math.sin(rot)+v*Math.cos(rot))]});
@@ -31,6 +50,13 @@ function sky(host,n,opt){opt=opt||{};let c=host.querySelector('canvas.sky');if(c
   ctx.save();ctx.translate(W/2,bandY*H);ctx.rotate(Math.atan(bandA*H/W));const hz=ctx.createLinearGradient(0,-H*.16,0,H*.16);hz.addColorStop(0,'rgba(200,190,230,0)');hz.addColorStop(.5,'rgba(200,190,230,.045)');hz.addColorStop(1,'rgba(200,190,230,0)');ctx.fillStyle=hz;ctx.fillRect(-W,-H*.16,W*2,H*.32);ctx.restore();
   if(con){ctx.strokeStyle='rgba(230,220,200,.13)';ctx.lineWidth=.7;ctx.beginPath();for(const [a,b] of con.l){const p=px(con.s[a]),q=px(con.s[b]);if(Math.abs(p[0]-q[0])<W/2){ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])}}ctx.stroke();
    const p=px(con.s[0]);ctx.fillStyle='rgba(230,220,200,.32)';ctx.font='10px -apple-system,PingFang SC,sans-serif';ctx.fillText(con.n,p[0]+8,p[1]-8)}
+  if(real){const D=Math.PI/180;ctx.setLineDash([2,6]);ctx.strokeStyle='rgba(230,220,200,.09)';ctx.lineWidth=.7;ctx.beginPath();let f1=true;
+   for(let g=0;g<=360;g+=3){const e=23.44*D,l=g*D,ra=((Math.atan2(Math.sin(l)*Math.cos(e),Math.cos(l))/D)+360)%360/15,de=Math.asin(Math.sin(e)*Math.sin(l))/D,p=real.P(ra,de,W,H);if(!p||p[0]<-30||p[0]>W+30){f1=true;continue}f1?ctx.moveTo(p[0],p[1]):ctx.lineTo(p[0],p[1]);f1=false}ctx.stroke();ctx.setLineDash([]);
+   ctx.font='10px -apple-system,PingFang SC,sans-serif';
+   for(const C of real.cons){const pts=C.s.map(q=>real.P(q.ra,q.de,W,H));if(pts.some(p=>!p))continue;const cx=pts.reduce((a,p)=>a+p[0],0)/pts.length;if(cx<-W*.3||cx>W*1.3)continue;
+    ctx.strokeStyle='rgba(230,220,200,.13)';ctx.lineWidth=.7;ctx.beginPath();for(const [a,b] of C.l){ctx.moveTo(pts[a][0],pts[a][1]);ctx.lineTo(pts[b][0],pts[b][1])}ctx.stroke();
+    C.s.forEach((q,j)=>{q.x=pts[j][0]/W;q.y=pts[j][1]/H;const n1=Math.sin(q.sp*t+q.ph)*Math.sin(q.sp*1.73*t+q.ph*2.1)+.5*Math.sin(q.sp*2.9*t+q.ph*.7);dot(pts[j][0],pts[j][1],q.r,Math.max(0,Math.min(1,q.base*(1+q.jit*n1)*Math.min(1,.4+pts[j][2]/20))),q.c)});
+    const top=pts.reduce((a,p)=>p[1]<a[1]?p:a);ctx.fillStyle='rgba(230,220,200,.32)';ctx.fillText(C.n,top[0]+8,top[1]-8)}}
   for(const s of stars){
    // scintillation: fast, irregular flicker (sum of incommensurate fast waves)
    const n1=Math.sin(s.sp*t+s.ph)*Math.sin(s.sp*1.73*t+s.ph*2.1)+.5*Math.sin(s.sp*2.9*t+s.ph*.7);
@@ -102,7 +128,7 @@ function Clouds(){const CW=200,CH=110,off=document.createElement('canvas');off.w
 // daytime weather layer (used behind the sun card and in section 四). lvl 0..3 = 晴空/薄云/多云/蔽日
 // ---------- live header sky: real local time, sun by day (activity tier), moon by night (phase tier) ----------
 function liveSky(host){const c=document.createElement('canvas');c.style.cssText='position:absolute;inset:0;width:100%;height:100%';host.prepend(c);
- const sd=document.createElement('div');sd.style.cssText='position:absolute;inset:0;transition:opacity .4s';host.prepend(sd);sky(sd,340);// realistic starfield (constellation, twinkle, meteors)
+ const sd=document.createElement('div');sd.style.cssText='position:absolute;inset:0;transition:opacity .4s';host.prepend(sd);sky(sd,340,{real:()=>[LAT,LON]});// realistic starfield (constellation, twinkle, meteors)
  const c0=document.createElement('canvas');c0.style.cssText='position:absolute;inset:0;width:100%;height:100%';host.prepend(c0);const ctx0=c0.getContext('2d');
  const ctx=c.getContext('2d'),dpr=Math.min(2,window.devicePixelRatio||1);let W=0,H=0;const fit=()=>{W=c.clientWidth;H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);c0.width=W*dpr;c0.height=H*dpr;ctx0.setTransform(dpr,0,0,dpr,0,0)};
  const R=(a,b)=>a+Math.random()*(b-a),CL=Clouds(),COV=[.22,.42,.66,.95];
