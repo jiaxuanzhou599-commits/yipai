@@ -435,7 +435,7 @@ body.inset nav.tabs{display:none}
  <section class="scard"><div class="tbl"><table><thead><tr><th>日期</th><th>支出</th><th>收入</th><th>结余</th></tr></thead><tbody id="tb"></tbody></table></div></section>
  <section class="scard"><h3><span id="galTitle">这周买了什么</span><small id="sCount"></small></h3>
   <div class="gal" id="sGal"></div>
-  <p class="status" style="padding:10px 0 0">点一类展开，点商品回到那一笔。</p></section>
+  </section>
 </main></div>
 </div>
 
@@ -1539,7 +1539,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797616005';
+const APPV='1797616123';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
