@@ -391,6 +391,11 @@ body.inset nav.tabs{display:none}
 .more summary{display:flex;justify-content:space-between;align-items:center;min-height:52px;font-weight:600;font-size:16px;list-style:none;cursor:pointer}.more summary::-webkit-details-marker{display:none}
 .more summary small{color:var(--mute);font-weight:400;font-size:14px}.more[open] summary small{visibility:hidden}
 .btn.big{min-height:54px;font-size:18px;border-radius:16px}
+.gal .ggh{display:grid;grid-template-columns:10px auto minmax(0,1fr) auto 14px;gap:8px;align-items:center;min-height:52px;padding:8px 0}
+.ggh i{width:10px;height:10px;border-radius:50%;background:color-mix(in srgb,var(--mute) 45%,transparent)}.gg.need .ggh i{background:var(--tealbg)}.gg.want .ggh i{background:var(--gold)}
+.ggh b{font-size:16px}.gal .ggh small{margin:0}.ggh .num{font-weight:700}.gg.want .ggh .num{color:var(--want)}
+.ggh em{font-style:normal;color:var(--mute);transition:transform .2s}.ggh[aria-expanded=true] em{transform:rotate(90deg)}
+.ggl{background:var(--bg2);border-radius:12px;padding:0 12px;margin:2px 0 8px}.gal .ggl button{grid-template-columns:minmax(0,1fr) 5em}.gal .ggl button:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -430,7 +435,7 @@ body.inset nav.tabs{display:none}
  <section class="scard"><div class="tbl"><table><thead><tr><th>日期</th><th>支出</th><th>收入</th><th>结余</th></tr></thead><tbody id="tb"></tbody></table></div></section>
  <section class="scard"><h3><span id="galTitle">这周买了什么</span><small id="sCount"></small></h3>
   <div class="gal" id="sGal"></div>
-  <p class="status" style="padding:10px 0 0">点任意商品可回到那一笔。</p></section>
+  <p class="status" style="padding:10px 0 0">点一类展开，点商品回到那一笔。</p></section>
 </main></div>
 </div>
 
@@ -955,7 +960,7 @@ function editor(e,isNew){
 }
 function openEntryFrom(ev,sel){const b=ev.target.closest(sel);if(!b||!b.dataset.id)return false;const x=entries.find(y=>y.id===b.dataset.id);if(x)editor(x,false);return true}
 $('#list').addEventListener('click',e=>openEntryFrom(e,'.card'));
-$('#sGal').addEventListener('click',e=>openEntryFrom(e,'button'));
+$('#sGal').addEventListener('click',e=>{const h=e.target.closest('.ggh');if(h){galOpen=galOpen===h.dataset.g?'':h.dataset.g;renderStats();return}openEntryFrom(e,'.ggl button')});
 
 /* ---------- AI ---------- */
 const PROMPTF=()=>`你是一个记账助手。用户在西班牙生活。这个账本的币种是${curInfo(curCode())[2]}（${curCode()}）。今天是 ${today()}。
@@ -1079,7 +1084,7 @@ $('#aManual').onclick=()=>editor({id:uid(),type:'expense',amount:'',category:'�
 /* ---------- stats ---------- */
 const PAL=['#9E2E21','#6B7FA8','#4F6F80','#8A7E75','#C4643F','#3F6B5C','#B98A6A','#6E4A3F','#A9A19A','#7D8790'];
 const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let statsBook='cur',sp='week',anchor=new Date(),pickIdx=-1,openCat='';
+let statsBook='cur',sp='week',anchor=new Date(),pickIdx=-1,openCat='',galOpen='';
 function periodDays(off=0){
  const a=new Date(anchor.getFullYear(),anchor.getMonth(),anchor.getDate());
  if(sp==='week'){a.setDate(a.getDate()-((a.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>new Date(a.getFullYear(),a.getMonth(),a.getDate()+i))}
@@ -1139,10 +1144,12 @@ function renderStats(){
  // gallery
  const all=[];out.forEach(e=>(e.items||[]).forEach(it=>all.push([e,it])));
  $('#galTitle').textContent='这'+word+'买了什么';$('#sCount').textContent=all.length?all.length+' 件':'';
- $('#sGal').innerHTML=all.length?all.map(([e,it])=>'<button data-id="'+esc(e.id)+'"><span><b>'+esc(it.zh||it.name)+'</b><small>'+esc(e.date.slice(5).replace('-','/'))+' · '+esc(e.merchant||e.category||'')+'</small></span><span class="k '+(it.kind==='want'?'w':it.kind==='need'?'n':'')+'">'+(it.kind==='want'?'想要':it.kind==='need'?'需要':'')+'</span><span class="num">'+eur(it.price)+'</span></button>').join(''):'<p class="status" style="padding:0">拍了超市或餐厅小票之后，商品会列在这里。</p>';
+ const G=[['need','需要'],['want','想要'],['','没标']].map(([k,t])=>{const its=all.filter(([,it])=>(it.kind==='need'||it.kind==='want'?it.kind:'')===k);return{k:k||'none',t,its,v:its.reduce((a,[,it])=>a+(+it.price||0),0)}}).filter(g=>g.its.length);
+ $('#sGal').innerHTML=all.length?G.map(g=>'<div class="gg '+g.k+'"><button class="ggh" data-g="'+g.k+'" aria-expanded="'+(galOpen===g.k)+'"><i></i><b>'+g.t+'</b><small>'+g.its.length+' 件</small><span class="num">'+eur(g.v)+'</span><em>›</em></button>'+
+  (galOpen===g.k?'<div class="ggl">'+g.its.map(([e,it])=>'<button data-id="'+esc(e.id)+'"><span><b>'+esc(it.zh||it.name)+'</b><small>'+esc(e.date.slice(5).replace('-','/'))+' · '+esc(e.merchant||e.category||'')+'</small></span><span class="num">'+eur(it.price)+'</span></button>').join('')+'</div>':'')+'</div>').join(''):'<p class="status" style="padding:0">拍了超市或餐厅小票之后，商品会列在这里。</p>';
 }
 const segSet=(el,attr,v)=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===v));
-$('#sPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;sp=b.dataset.p;anchor=new Date();pickIdx=-1;openCat='';segSet($('#sPer'),'p',sp);renderStats()};
+$('#sPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;sp=b.dataset.p;anchor=new Date();pickIdx=-1;openCat='';galOpen='';segSet($('#sPer'),'p',sp);renderStats()};
 $('#pPrev').onclick=()=>{sp==='week'?anchor.setDate(anchor.getDate()-7):anchor=new Date(anchor.getFullYear(),anchor.getMonth()-1,1);pickIdx=-1;renderStats()};
 $('#pNext').onclick=()=>{sp==='week'?anchor.setDate(anchor.getDate()+7):anchor=new Date(anchor.getFullYear(),anchor.getMonth()+1,1);pickIdx=-1;renderStats()};
 $('#chart').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickIdx=pickIdx===+b.dataset.i?-2:+b.dataset.i;renderStats()};
@@ -1532,7 +1539,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797615360';
+const APPV='1797616005';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
