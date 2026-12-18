@@ -396,6 +396,8 @@ body.inset nav.tabs{display:none}
 .ggh b{font-size:16px}.gal .ggh small{margin:0}.ggh .num{font-weight:700}.gg.want .ggh .num{color:var(--want)}
 .ggh em{font-style:normal;color:var(--mute);transition:transform .2s}.ggh[aria-expanded=true] em{transform:rotate(90deg)}
 .ggl{background:var(--bg2);border-radius:12px;padding:0 12px;margin:2px 0 8px}.gal .ggl button{grid-template-columns:minmax(0,1fr) 5em}.gal .ggl button:last-child{border-bottom:0}
+.chart .tr i.cut{position:relative;background-image:linear-gradient(160deg,transparent 18%,light-dark(#FFFDF9,#1F1613) 18% 23%,transparent 23% 30%,light-dark(#FFFDF9,#1F1613) 30% 35%,transparent 35%);background-size:100% 40px;background-repeat:no-repeat;background-position:0 18px}
+#tbCard[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -432,7 +434,7 @@ body.inset nav.tabs{display:none}
  <section class="scard"><h3>需要与想要<small id="nwCmp"></small></h3><div id="nwBox"></div></section>
  <section class="scard"><h3>每日支出<small id="chAvg"></small></h3><div class="chart" id="chart"></div></section>
  <section class="scard"><h3>支出分类</h3><div class="dn"><div class="donut" id="donut"></div><div class="leg" id="ctRows"></div></div><div id="ctSub"></div></section>
- <section class="scard"><div class="tbl"><table><thead><tr><th>日期</th><th>支出</th><th>收入</th><th>结余</th></tr></thead><tbody id="tb"></tbody></table></div></section>
+ <section class="scard" id="tbCard"><div class="tbl"><table><thead><tr><th>日期</th><th>支出</th><th>收入</th><th>结余</th></tr></thead><tbody id="tb"></tbody></table></div></section>
  <section class="scard"><h3><span id="galTitle">这周买了什么</span><small id="sCount"></small></h3>
   <div class="gal" id="sGal"></div>
   </section>
@@ -1122,13 +1124,15 @@ function renderStats(){
   (un>AMOUNT_EPS?'<p class="nwun">还有 '+eur(un)+' 没标需要还是想要</p>':'')
   :'<p class="status" style="padding:0">这'+word+'还没有支出。</p>';
  // daily bars
- const byDay=totalsByDay(keys,list),vals=keys.map(k=>byDay.get(k).o),mx=Math.max(1,...vals);
+ const byDay=totalsByDay(keys,list),vals=keys.map(k=>byDay.get(k).o);
+ // cap outlier days (rent etc.) so normal days keep a readable scale
+ const nz=vals.filter(v=>v>0).sort((a,b)=>a-b),q=nz.length?nz[Math.floor((nz.length-1)*.75)]:0,top=nz.length?nz[nz.length-1]:0,cap=nz.length>=3&&top>q*3?Math.max(q*2.2,nz.filter(v=>v<=q*3).pop()||q):0,mx=Math.max(1,cap||top);
  $('#chAvg').textContent='日均 '+eur(T.o/elapsed);
  if(pickIdx===-1||pickIdx>=keys.length){const ti=keys.indexOf(tk);pickIdx=ti>=0?ti:-2}
  const wk='一二三四五六日';
  $('#chart').className='chart'+(sp==='month'?' m':'');
- $('#chart').innerHTML=days.map((d,i)=>{const v=vals[i],h=v/mx*100,xl=sp==='week'?wk[i]:(d.getDate()===1||d.getDate()%5===0?d.getDate():'');
-  return '<button data-i="'+i+'" aria-pressed="'+(i===pickIdx)+'" aria-label="'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+money(v)+'"'+(keys[i]===tk?' class="td"':'')+'><span class="tr">'+(i===pickIdx&&v?'<em class="num">'+eur(v)+'</em>':'')+'<i style="height:'+h+'%"></i></span><span class="xl">'+xl+'</span></button>'}).join('');
+ $('#chart').innerHTML=days.map((d,i)=>{const v=vals[i],cut=cap&&v>cap,h=cut?100:v/mx*100,xl=sp==='week'?wk[i]:(d.getDate()===1||d.getDate()%5===0?d.getDate():'');
+  return '<button data-i="'+i+'" aria-pressed="'+(i===pickIdx)+'" aria-label="'+(d.getMonth()+1)+'月'+d.getDate()+'日 '+money(v)+'"'+(keys[i]===tk?' class="td"':'')+'><span class="tr">'+((i===pickIdx||cut)&&v?'<em class="num">'+(cut&&sp==='month'&&i!==pickIdx?eur(v).replace(/\.\d+$/,''):eur(v))+'</em>':'')+'<i'+(cut?' class="cut"':'')+' style="height:'+h+'%"></i></span><span class="xl">'+xl+'</span></button>'}).join('');
  // categories
  const cats={};out.forEach(e=>{const c=e.category||'其他';(cats[c]=cats[c]||{v:0,n:0,es:[]});cats[c].v+=amt(e);cats[c].n++;cats[c].es.push(e)});
  const cs=Object.entries(cats).sort((a,b)=>b[1].v-a[1].v),tot=cs.reduce((a,c)=>a+c[1].v,0);
@@ -1138,11 +1142,14 @@ function renderStats(){
   :'<p class="status" style="padding:0">这'+word+'还没有支出。</p>';
  const oc=cats[openCat];
  $('#ctSub').innerHTML=oc?'<div class="csub"><p>'+esc(openCat)+' · '+oc.n+' 笔</p>'+oc.es.sort((a,b)=>b.date>a.date?1:-1).map(e=>'<button data-id="'+esc(e.id)+'"><span class="cst">'+brandIco(e,'bmini')+'<span>'+esc(e.date.slice(5).replace('-','/'))+' '+esc(titleOf(e))+'</span></span><span class="num">'+eur(e.amount)+'</span></button>').join('')+'</div>':'';
- // table
+ // table (week only)
+ $('#tbCard').hidden=sp!=='week';
  const rows=keys.map((k,i)=>[days[i],byDay.get(k)]).filter(([,p])=>p.o||p.i).reverse();
  $('#tb').innerHTML=rows.length?rows.map(([d,p])=>'<tr><td>'+(d.getMonth()+1)+'/'+d.getDate()+'</td><td>'+plain(p.o)+'</td><td>'+plain(p.i)+'</td><td>'+plain(p.n)+'</td></tr>').join(''):'<tr><td colspan="4" class="status" style="text-align:left">这'+word+'还没有记录。</td></tr>';
  // gallery
- const all=[];out.forEach(e=>(e.items||[]).forEach(it=>all.push([e,it])));
+ // items, plus entries without details (rent, phone…) as one line, so totals match 需要与想要
+ const all=[];out.forEach(e=>{const its=e.items||[],a=amt(e);if(!its.length){all.push([e,{zh:titleOf(e),price:a,kind:e.kind}]);return}
+  its.forEach(it=>all.push([e,it]));const r=a-its.reduce((t,it)=>t+(+it.price||0),0);if(r>AMOUNT_EPS)all.push([e,{zh:titleOf(e)+'（其他）',price:r,kind:e.kind}])});
  $('#galTitle').textContent='这'+word+'买了什么';$('#sCount').textContent=all.length?all.length+' 件':'';
  const G=[['need','需要'],['want','想要'],['','没标']].map(([k,t])=>{const its=all.filter(([,it])=>(it.kind==='need'||it.kind==='want'?it.kind:'')===k);return{k:k||'none',t,its,v:its.reduce((a,[,it])=>a+(+it.price||0),0)}}).filter(g=>g.its.length);
  $('#sGal').innerHTML=all.length?G.map(g=>'<div class="gg '+g.k+'"><button class="ggh" data-g="'+g.k+'" aria-expanded="'+(galOpen===g.k)+'"><i></i><b>'+g.t+'</b><small>'+g.its.length+' 件</small><span class="num">'+eur(g.v)+'</span><em>›</em></button>'+
@@ -1539,7 +1546,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797616123';
+const APPV='1797616534';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
