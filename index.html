@@ -402,6 +402,8 @@ body.inset nav.tabs{display:none}
 .ggm>p{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:14px}.ggm>p b{font-weight:700}.ggm>p small{color:var(--mute);font-size:12px}.ggm>p .num{margin-left:auto;font-weight:700}
 .gal .ggm button{border-bottom:0;padding:6px 0 6px 26px}.gal .ggm button b{font-weight:500}
 .ggm>p{cursor:pointer;min-height:36px;margin:4px 0}.ggm>p em{font-style:normal;color:var(--mute);width:14px;text-align:center;transition:transform .2s}.ggm>p[aria-expanded=true] em{transform:rotate(90deg)}
+.bmini{overflow:hidden}.bmini.mcat{background:light-dark(#FFFDF9,#3A2C27)}.bmini.mcat img{width:13px;height:13px;display:block}
+.ggm>p .bmini,.cst .bmini{width:24px;height:24px;margin-right:2px}.ggm>p .bmini.mcat img,.cst .bmini.mcat img{width:15px;height:15px}
 </style>
 </head>
 <body>
@@ -761,6 +763,7 @@ const ITEMICO=[[/魔爪|monster|能量饮料|红牛|red ?bull|功能饮料|energ
 const ipPic=f=>'<picture><source srcset="img/ip/'+f+'-d.svg" media="(prefers-color-scheme: dark)"><img src="img/ip/'+f+'.svg" alt=""></picture>';
 const icoName=t=>{t=String(t||'');if(!t)return '';for(const [r,f] of ITEMICO)if(r.test(t))return f;return ''};
 function itemIco(e){const it=e.items||[];const t=String(e.what||(it.length===1?(it[0].zh||it[0].name):'')||'');if(!t||it.length>1&&!e.what)return '';const f=icoName(t);return f?'<span class="ico cat ipk">'+ipPic(f)+'</span>':''}
+function miniIco(e){return brandIco(e,'bmini')||'<span class="bmini mcat">'+ipPic(CATICO[e.category||'其他']||'box')+'</span>'}
 function catIco(e){const c=e.category||'其他',f=CATICO[c];if(!f)return '<span class="ico">'+esc(c[0])+'</span>';return '<span class="ico cat ipk">'+ipPic(f)+'</span>'}
 function icoFor(e){const ll=localLogo(e);if(ll)return brandIco(e,'ico');const b=brandOf(e),bi=b?brandIco(e,'ico'):'';if(b&&b.d)return bi;const lu=logoFor(e);if(lu)return '<span class="ico logo">'+(bi||'<b>'+esc((e.category||'其')[0])+'</b>')+'<img src="'+esc(lu)+'" alt="" loading="lazy" onerror="this.remove()"></span>';if(bi)return bi;
  return itemIco(e)||catIco(e);
@@ -1161,7 +1164,7 @@ function renderStats(){
  $('#galTitle').textContent='这'+word+'买了什么';$('#sCount').textContent=all.length?all.length+' 件':'';
  const G=[['need','需要'],['want','想要'],['','没标']].map(([k,t])=>{const its=all.filter(([,it])=>(it.kind==='need'||it.kind==='want'?it.kind:'')===k).sort((x,y)=>(+y[1].price||0)-(+x[1].price||0));return{k:k||'none',t,its,v:its.reduce((a,[,it])=>a+(+it.price||0),0)}}).filter(g=>g.its.length);
  $('#sGal').innerHTML=all.length?G.map(g=>'<div class="gg '+g.k+'"><button class="ggh" data-g="'+g.k+'" aria-expanded="'+(galOpen===g.k)+'"><i></i><b>'+g.t+'</b><small>'+g.its.length+' 件</small><span class="num">'+eur(g.v)+'</span><em>›</em></button>'+
-  (galOpen===g.k?'<div class="ggl">'+galByShop(g.its).map(m=>{const op=galShop.has(g.k+'|'+m.k);return '<div class="ggm"><p role="button" tabindex="0" data-s="'+esc(g.k+'|'+m.k)+'" aria-expanded="'+op+'">'+brandIco(m.e,'bmini')+'<b>'+esc(m.name)+'</b><small>'+m.its.length+' 件</small><span class="num">'+eur(m.v)+'</span><em>›</em></p>'+(op?m.its.map(([e,it])=>'<button data-id="'+esc(e.id)+'"><span><b>'+esc(it.zh||it.name)+'</b><small>'+esc(e.date.slice(5).replace('-','/'))+'</small></span><span class="num">'+eur(it.price)+'</span></button>').join(''):'')+'</div>'}).join('')+'</div>':'')+'</div>').join(''):'<p class="status" style="padding:0">拍了超市或餐厅小票之后，商品会列在这里。</p>';
+  (galOpen===g.k?'<div class="ggl">'+galByShop(g.its).map(m=>{const op=galShop.has(g.k+'|'+m.k);return '<div class="ggm"><p role="button" tabindex="0" data-s="'+esc(g.k+'|'+m.k)+'" aria-expanded="'+op+'">'+miniIco(m.e)+'<b>'+esc(m.name)+'</b><small>'+m.its.length+' 件</small><span class="num">'+eur(m.v)+'</span><em>›</em></p>'+(op?m.its.map(([e,it])=>'<button data-id="'+esc(e.id)+'"><span><b>'+esc(it.zh||it.name)+'</b><small>'+esc(e.date.slice(5).replace('-','/'))+'</small></span><span class="num">'+eur(it.price)+'</span></button>').join(''):'')+'</div>'}).join('')+'</div>':'')+'</div>').join(''):'<p class="status" style="padding:0">拍了超市或餐厅小票之后，商品会列在这里。</p>';
 }
 const segSet=(el,attr,v)=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===v));
 $('#sPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;sp=b.dataset.p;anchor=new Date();pickIdx=-1;openCat='';galOpen='';segSet($('#sPer'),'p',sp);renderStats()};
@@ -1554,7 +1557,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797617157';
+const APPV='1797617379';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
