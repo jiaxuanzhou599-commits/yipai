@@ -398,6 +398,9 @@ body.inset nav.tabs{display:none}
 .ggl{background:var(--bg2);border-radius:12px;padding:0 12px;margin:2px 0 8px}.gal .ggl button{grid-template-columns:minmax(0,1fr) 5em}.gal .ggl button:last-child{border-bottom:0}
 .chart .tr i.cut{position:relative;background-image:linear-gradient(160deg,transparent 18%,light-dark(#FFFDF9,#1F1613) 18% 23%,transparent 23% 30%,light-dark(#FFFDF9,#1F1613) 30% 35%,transparent 35%);background-size:100% 40px;background-repeat:no-repeat;background-position:0 18px}
 #tbCard[hidden]{display:none}
+.ggm{padding:4px 0 6px;border-bottom:1px solid var(--rule)}.ggm:last-child{border-bottom:0}
+.ggm>p{display:flex;align-items:center;gap:6px;margin:10px 0 2px;font-size:14px}.ggm>p b{font-weight:700}.ggm>p small{color:var(--mute);font-size:12px}.ggm>p .num{margin-left:auto;font-weight:700}
+.gal .ggm button{border-bottom:0;padding:6px 0 6px 26px}.gal .ggm button b{font-weight:500}
 </style>
 </head>
 <body>
@@ -1103,6 +1106,10 @@ const catCol=(k,i)=>CATCOL[k]||PAL[i%PAL.length];
 function sumBy(list){const o=list.filter(e=>!isIn(e)).reduce((a,e)=>a+amt(e),0),i=list.filter(isIn).reduce((a,e)=>a+amt(e),0);return{o,i,n:i-o}}
 // per-day totals for the given day keys, zero days included
 function totalsByDay(keys,list){const m=new Map(keys.map(k=>[k,{o:0,i:0,n:0}]));list.forEach(e=>{const t=m.get(e.date);if(!t)return;if(isIn(e))t.i+=amt(e);else t.o+=amt(e);t.n=t.i-t.o});return m}
+// group [entry,item] pairs by shop (no shop -> category), shops and items largest first
+function galByShop(its){const M=new Map();its.forEach(x=>{const e=x[0],nm=(e.merchant||'').trim(),k=nm?nm.toLowerCase():'#'+(e.category||'其他');
+  if(!M.has(k))M.set(k,{name:nm||(e.category||'其他'),e,its:[],v:0});const m=M.get(k);if(nm&&m.name===m.name.toUpperCase()&&nm!==nm.toUpperCase()){m.name=nm;m.e=e}m.its.push(x);m.v+=+x[1].price||0});
+ return [...M.values()].sort((a,b)=>b.v-a.v)}
 const plain=v=>(v<0?'−':'')+Math.abs(v).toFixed(curDec(curCode()));
 function renderStats(){
  const days=periodDays(),keys=days.map(keyOf),set=new Set(keys),tk=today();
@@ -1148,12 +1155,12 @@ function renderStats(){
  $('#tb').innerHTML=rows.length?rows.map(([d,p])=>'<tr><td>'+(d.getMonth()+1)+'/'+d.getDate()+'</td><td>'+plain(p.o)+'</td><td>'+plain(p.i)+'</td><td>'+plain(p.n)+'</td></tr>').join(''):'<tr><td colspan="4" class="status" style="text-align:left">这'+word+'还没有记录。</td></tr>';
  // gallery
  // items, plus entries without details (rent, phone…) as one line, so totals match 需要与想要
- const all=[];out.forEach(e=>{const its=e.items||[],a=amt(e);if(!its.length){all.push([e,{zh:titleOf(e),price:a,kind:e.kind}]);return}
-  its.forEach(it=>all.push([e,it]));const r=a-its.reduce((t,it)=>t+(+it.price||0),0);if(r>AMOUNT_EPS)all.push([e,{zh:titleOf(e)+'（其他）',price:r,kind:e.kind}])});
+ const all=[];out.forEach(e=>{const its=e.items||[],a=amt(e);if(!its.length){all.push([e,{zh:(e.what&&e.what!==e.merchant?e.what:'')||e.category||titleOf(e),price:a,kind:e.kind}]);return}
+  its.forEach(it=>all.push([e,it]));const r=a-its.reduce((t,it)=>t+(+it.price||0),0);if(r>AMOUNT_EPS)all.push([e,{zh:'其他商品',price:r,kind:e.kind}])});
  $('#galTitle').textContent='这'+word+'买了什么';$('#sCount').textContent=all.length?all.length+' 件':'';
  const G=[['need','需要'],['want','想要'],['','没标']].map(([k,t])=>{const its=all.filter(([,it])=>(it.kind==='need'||it.kind==='want'?it.kind:'')===k).sort((x,y)=>(+y[1].price||0)-(+x[1].price||0));return{k:k||'none',t,its,v:its.reduce((a,[,it])=>a+(+it.price||0),0)}}).filter(g=>g.its.length);
  $('#sGal').innerHTML=all.length?G.map(g=>'<div class="gg '+g.k+'"><button class="ggh" data-g="'+g.k+'" aria-expanded="'+(galOpen===g.k)+'"><i></i><b>'+g.t+'</b><small>'+g.its.length+' 件</small><span class="num">'+eur(g.v)+'</span><em>›</em></button>'+
-  (galOpen===g.k?'<div class="ggl">'+g.its.map(([e,it])=>'<button data-id="'+esc(e.id)+'"><span><b>'+esc(it.zh||it.name)+'</b><small>'+esc(e.date.slice(5).replace('-','/'))+' · '+esc(e.merchant||e.category||'')+'</small></span><span class="num">'+eur(it.price)+'</span></button>').join('')+'</div>':'')+'</div>').join(''):'<p class="status" style="padding:0">拍了超市或餐厅小票之后，商品会列在这里。</p>';
+  (galOpen===g.k?'<div class="ggl">'+galByShop(g.its).map(m=>'<div class="ggm"><p>'+brandIco(m.e,'bmini')+'<b>'+esc(m.name)+'</b><small>'+m.its.length+' 件</small><span class="num">'+eur(m.v)+'</span></p>'+m.its.map(([e,it])=>'<button data-id="'+esc(e.id)+'"><span><b>'+esc(it.zh||it.name)+'</b><small>'+esc(e.date.slice(5).replace('-','/'))+'</small></span><span class="num">'+eur(it.price)+'</span></button>').join('')+'</div>').join('')+'</div>':'')+'</div>').join(''):'<p class="status" style="padding:0">拍了超市或餐厅小票之后，商品会列在这里。</p>';
 }
 const segSet=(el,attr,v)=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset[attr]===v));
 $('#sPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;sp=b.dataset.p;anchor=new Date();pickIdx=-1;openCat='';galOpen='';segSet($('#sPer'),'p',sp);renderStats()};
@@ -1546,7 +1553,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797616715';
+const APPV='1797616831';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
