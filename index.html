@@ -404,6 +404,12 @@ body.inset nav.tabs{display:none}
 .ggm>p{cursor:pointer;min-height:36px;margin:4px 0}.ggm>p em{font-style:normal;color:var(--mute);width:14px;text-align:center;transition:transform .2s}.ggm>p[aria-expanded=true] em{transform:rotate(90deg)}
 .bmini{overflow:hidden}.bmini.mcat{background:light-dark(#FFFDF9,#3A2C27)}.bmini.mcat img{width:13px;height:13px;display:block}
 .ggm>p .bmini,.cst .bmini{width:24px;height:24px;margin-right:2px}.ggm>p .bmini.mcat img,.cst .bmini.mcat img{width:15px;height:15px}
+.catpg{position:fixed;inset:0;z-index:8;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;transform:translateX(100%);transition:transform .25s ease;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+.donut .ctr{pointer-events:none}.donut path{cursor:pointer}
+.catpg.on{transform:none}.catpg[hidden]{display:none}
+.cphd{display:flex;align-items:center;gap:14px}.cphd .ci{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}.cphd .ci .ico{background:none;width:30px;height:30px}.cphd .ci img{width:24px;height:24px;filter:brightness(0) invert(1)}
+.cphd small{display:block;color:var(--mute);font-size:13px}.cphd b{display:block;font-size:28px;font-weight:700;margin:2px 0}
+.ggm>p b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ggm>p small,.ggm>p .num,.ggm>p em{flex:none;white-space:nowrap}.ggm>p .bmini{flex:none}
 </style>
 </head>
 <body>
@@ -497,6 +503,7 @@ body.inset nav.tabs{display:none}
 
 <nav class="tabs"><button data-v="home" aria-current="true">账本</button><button data-v="wish">心愿</button><button data-v="stats">统计</button></nav>
 
+<div class="catpg" id="catPg" hidden><div class="setbar"><button class="sback" id="catBack" aria-label="返回">‹</button><b id="catTitle"></b><span></span></div><div class="wrap"><main id="catBody"></main></div></div>
 <div class="sheet" id="sheet"><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
 <div class="guide" id="guide" role="dialog" aria-modal="true" aria-label="新手指南"><div class="gsky" id="gSky"></div>
@@ -951,13 +958,13 @@ function editor(e,isNew){
   const c=ev.target.closest('.nw button');if(!c)return;const i=+c.closest('.nw').dataset.i,k=c.dataset.k,tgt=i<0?draft:draft.items[i];if(!tgt)return;
   tgt.kind=k;segSet(c.closest('.nw'),'k',k);paint();updatePeriod(draft)};
  paint();
- const orig=JSON.stringify(e);
  const collect=()=>{
   if($('#nName').value.trim())$('#nAdd').onclick();
   draft.amount=amtNow();draft.category=$('#fCat').value;if($('#fBook'))draft.book=$('#fBook').value;draft.date=$('#fDate').value||today();
   draft.merchant=$('#fMer').value.trim();draft.note=$('#fNote').value.trim();{const pv=$('#fPer').value,n=parseInt($('#fPerN').value);draft.per=pv==='custom'?(n>0?'d'+n:''):pv;if(!draft.per)delete draft.per}
   delete draft._img;draft.items.forEach(i=>delete i._loading);
   if(!draft.ts)draft.ts=Date.now();return draft};
+ const orig=isNew?'':JSON.stringify(collect());
  // an existing entry keeps its edits however the sheet is closed
  if(!isNew)onClose=()=>{const e2=collect();if(JSON.stringify(e2)!==orig){put(e2);toast('已保存')}};
  $('#fSave').onclick=()=>{
@@ -1093,7 +1100,7 @@ $('#aManual').onclick=()=>editor({id:uid(),type:'expense',amount:'',category:'�
 /* ---------- stats ---------- */
 const PAL=['#9E2E21','#6B7FA8','#4F6F80','#8A7E75','#C4643F','#3F6B5C','#B98A6A','#6E4A3F','#A9A19A','#7D8790'];
 const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let statsBook='cur',sp='week',anchor=new Date(),pickIdx=-1,openCat='',galOpen='',galShop=new Set();
+let statsBook='cur',sp='week',anchor=new Date(),pickIdx=-1,openCat='',galOpen='',galShop=new Set(),statCats=null,catPgK='';
 function periodDays(off=0){
  const a=new Date(anchor.getFullYear(),anchor.getMonth(),anchor.getDate());
  if(sp==='week'){a.setDate(a.getDate()-((a.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>new Date(a.getFullYear(),a.getMonth(),a.getDate()+i))}
@@ -1148,11 +1155,10 @@ function renderStats(){
  const cats={};out.forEach(e=>{const c=e.category||'其他';(cats[c]=cats[c]||{v:0,n:0,es:[]});cats[c].v+=amt(e);cats[c].n++;cats[c].es.push(e)});
  const cs=Object.entries(cats).sort((a,b)=>b[1].v-a[1].v),tot=cs.reduce((a,c)=>a+c[1].v,0);
  let a0=-Math.PI/2;const gap=cs.length>1?.03:0;
- $('#donut').innerHTML='<svg viewBox="0 0 240 240" role="img" aria-label="分类占比">'+(tot?cs.map(([k,c],i)=>{const sp2=c.v/tot*2*Math.PI,p='<path d="'+arcP(80,112,a0+gap/2,a0+sp2-gap/2)+'" fill="'+catCol(k,i)+'"/>';a0+=sp2;return p}).join(''):'<circle r="96" cx="120" cy="120" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="32"/>')+'</svg><div class="ctr"><b class="num">'+eur(tot)+'</b></div>';
- $('#ctRows').innerHTML=cs.length?cs.map(([k,c],i)=>'<button class="lrow" data-c="'+esc(k)+'" aria-expanded="'+(openCat===k)+'"><i style="background:'+catCol(k,i)+'"></i><span>'+esc(k)+'</span><small>'+Math.round(c.v/tot*100)+'%</small><b class="num">'+eur(c.v)+'</b></button>').join('')
+ $('#donut').innerHTML='<svg viewBox="0 0 240 240" role="img" aria-label="分类占比">'+(tot?cs.map(([k,c],i)=>{const sp2=c.v/tot*2*Math.PI,p='<path data-c="'+esc(k)+'" d="'+arcP(80,112,a0+gap/2,a0+sp2-gap/2)+'" fill="'+catCol(k,i)+'"/>';a0+=sp2;return p}).join(''):'<circle r="96" cx="120" cy="120" fill="none" stroke="currentColor" stroke-opacity=".1" stroke-width="32"/>')+'</svg><div class="ctr"><b class="num">'+eur(tot)+'</b></div>';
+ $('#ctRows').innerHTML=cs.length?cs.map(([k,c],i)=>'<button class="lrow" data-c="'+esc(k)+'"><i style="background:'+catCol(k,i)+'"></i><span>'+esc(k)+'</span><small>'+Math.round(c.v/tot*100)+'%</small><b class="num">'+eur(c.v)+'</b></button>').join('')
   :'<p class="status" style="padding:0">这'+word+'还没有支出。</p>';
- const oc=cats[openCat];
- $('#ctSub').innerHTML=oc?'<div class="csub"><p>'+esc(openCat)+' · '+oc.n+' 笔</p>'+oc.es.sort((a,b)=>b.date>a.date?1:-1).map(e=>'<button data-id="'+esc(e.id)+'"><span class="cst">'+brandIco(e,'bmini')+'<span>'+esc(e.date.slice(5).replace('-','/'))+' '+esc(titleOf(e))+'</span></span><span class="num">'+eur(e.amount)+'</span></button>').join('')+'</div>':'';
+ statCats={cats,cs,tot,label:$('#sTitle').textContent};if(catPgK)catPage(catPgK);
  // table (week only)
  $('#tbCard').hidden=sp!=='week';
  const rows=keys.map((k,i)=>[days[i],byDay.get(k)]).filter(([,p])=>p.o||p.i).reverse();
@@ -1172,7 +1178,21 @@ $('#pPrev').onclick=()=>{sp==='week'?anchor.setDate(anchor.getDate()-7):anchor=n
 $('#pNext').onclick=()=>{sp==='week'?anchor.setDate(anchor.getDate()+7):anchor=new Date(anchor.getFullYear(),anchor.getMonth()+1,1);pickIdx=-1;renderStats()};
 $('#chart').onclick=e=>{const b=e.target.closest('button');if(!b)return;pickIdx=pickIdx===+b.dataset.i?-2:+b.dataset.i;renderStats()};
 $('#sBooks').onclick=e=>{const b=e.target.closest('button');if(!b)return;statsBook=b.dataset.b;openCat='';renderStats()};
-$('#ctRows').onclick=e=>{const r=e.target.closest('.lrow');if(r){openCat=openCat===r.dataset.c?'':r.dataset.c;renderStats()}};
+$('#ctRows').onclick=e=>{const r=e.target.closest('.lrow');if(r)catPage(r.dataset.c)};
+$('#donut').onclick=e=>{const r=e.target.closest('[data-c]');if(r)catPage(r.dataset.c)};
+// full-screen page with one category's bills in the current stats period
+function catPage(k){const S=statCats,c=S&&S.cats[k],pg=$('#catPg');if(!c){closeCatPage();return}
+ const first=!catPgK;catPgK=k;const i=S.cs.findIndex(x=>x[0]===k),col=catCol(k,i),days={};
+ c.es.slice().sort((a,b)=>(b.date+(b.ts||0))>(a.date+(a.ts||0))?1:-1).forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
+ $('#catTitle').textContent=k;
+ $('#catBody').innerHTML='<div class="scard cphd"><span class="ci" style="background:'+col+'">'+catIco({category:k})+'</span><div><small>'+esc(S.label)+'</small><b class="num">'+eur(c.v)+'</b><small>'+c.n+' 笔 · 占支出 '+Math.round(c.v/S.tot*100)+'%</small></div></div>'+
+  Object.keys(days).map(d=>{const dt=pdate(d),sum=days[d].reduce((a,e)=>a+amt(e),0);return '<section class="day"><h2><span>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 周'+'日一二三四五六'[dt.getDay()]+'</span><span class="num">'+eur(sum)+'</span></h2>'+
+   days[d].map(e=>{const n=(e.items||[]).length,ttl=titleOf(e),sub=[e.merchant&&e.merchant!==ttl?e.merchant:'',n>1||(n&&ttl===e.merchant)?n+' 件商品':''].filter(Boolean).join(' · ');
+    return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><span class="amt num">-'+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join('');
+ if(first){pg.hidden=false;pg.scrollTop=0;requestAnimationFrame(()=>pg.classList.add('on'));lockScroll(true)}}
+function closeCatPage(){if(!catPgK)return;catPgK='';const pg=$('#catPg');pg.classList.remove('on');setTimeout(()=>{if(!catPgK)pg.hidden=true},250);if(!$('#sheet').classList.contains('on'))lockScroll(false)}
+$('#catBack').onclick=closeCatPage;
+$('#catBody').addEventListener('click',e=>openEntryFrom(e,'.card'));
 $('#ctSub').onclick=e=>openEntryFrom(e,'.csub button');
 
 /* ---------- nav ---------- */
@@ -1186,6 +1206,7 @@ function kbFit(){const s=$('#sheet'),vv=window.visualViewport;if(!s||!vv)return;
 if(window.visualViewport){visualViewport.addEventListener('resize',kbFit);visualViewport.addEventListener('scroll',kbFit)}
 if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(visualViewport.height>=window.innerHeight-2)setTimeout(fixVP,60)});
 function showView(v){
+ if(typeof closeCatPage==='function')closeCatPage();
  document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-current',x.dataset.v===v));
  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id==='v-'+v));
  document.body.classList.toggle('inset',v==='set');
@@ -1557,7 +1578,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797623176';
+const APPV='1797868253';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
