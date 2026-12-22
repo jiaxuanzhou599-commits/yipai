@@ -410,6 +410,10 @@ body.inset nav.tabs{display:none}
 .cphd{display:flex;align-items:center;gap:14px}.cphd .ci{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}.cphd .ci .ico{background:none;width:30px;height:30px}.cphd .ci img{width:24px;height:24px;filter:brightness(0) invert(1)}
 .cphd small{display:block;color:var(--mute);font-size:13px}.cphd b{display:block;font-size:28px;font-weight:700;margin:2px 0}
 .ggm>p b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ggm>p small,.ggm>p .num,.ggm>p em{flex:none;white-space:nowrap}.ggm>p .bmini{flex:none}
+.cps{border-bottom:1px solid var(--rule)}.cpsh{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;background:none;border:0;padding:8px 2px;text-align:left;color:var(--ink)}
+.cpsh .bmini{width:28px;height:28px;flex:none}.cpsh .bmini.mcat img{width:17px;height:17px}.cpsh b{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cpsh small{color:var(--mute);font-size:13px;flex:none}
+.cpsh .num{margin-left:auto;font-weight:700;flex:none}.cpsh em{font-style:normal;color:var(--mute);width:14px;text-align:center;flex:none;transition:transform .2s}.cpsh[aria-expanded=true] em{transform:rotate(90deg)}
+.cps .day{background:var(--bg2);border-radius:12px;padding:0 12px 2px;margin:0 0 10px}.cps .day h2{margin:0;padding:10px 0 2px;font-size:13px}.cps .card{padding:10px 0}.cps .card:last-child{border-bottom:0}
 </style>
 </head>
 <body>
@@ -1100,7 +1104,7 @@ $('#aManual').onclick=()=>editor({id:uid(),type:'expense',amount:'',category:'�
 /* ---------- stats ---------- */
 const PAL=['#9E2E21','#6B7FA8','#4F6F80','#8A7E75','#C4643F','#3F6B5C','#B98A6A','#6E4A3F','#A9A19A','#7D8790'];
 const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-let statsBook='cur',sp='week',anchor=new Date(),pickIdx=-1,openCat='',galOpen='',galShop=new Set(),statCats=null,catPgK='';
+let statsBook='cur',sp='week',anchor=new Date(),pickIdx=-1,openCat='',galOpen='',galShop=new Set(),statCats=null,catPgK='',catShop=new Set();
 function periodDays(off=0){
  const a=new Date(anchor.getFullYear(),anchor.getMonth(),anchor.getDate());
  if(sp==='week'){a.setDate(a.getDate()-((a.getDay()+6)%7)+off*7);return Array.from({length:7},(_,i)=>new Date(a.getFullYear(),a.getMonth(),a.getDate()+i))}
@@ -1186,13 +1190,19 @@ function catPage(k){const S=statCats,c=S&&S.cats[k],pg=$('#catPg');if(!c){closeC
  c.es.slice().sort((a,b)=>(b.date+(b.ts||0))>(a.date+(a.ts||0))?1:-1).forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
  $('#catTitle').textContent=k;
  $('#catBody').innerHTML='<div class="scard cphd"><span class="ci" style="background:'+col+'">'+catIco({category:k})+'</span><div><small>'+esc(S.label)+'</small><b class="num">'+eur(c.v)+'</b><small>'+c.n+' 笔 · 占支出 '+Math.round(c.v/S.tot*100)+'%</small></div></div>'+
-  Object.keys(days).map(d=>{const dt=pdate(d),sum=days[d].reduce((a,e)=>a+amt(e),0);return '<section class="day"><h2><span>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 周'+'日一二三四五六'[dt.getDay()]+'</span><span class="num">'+eur(sum)+'</span></h2>'+
-   days[d].map(e=>{const n=(e.items||[]).length,ttl=titleOf(e),sub=[e.merchant&&e.merchant!==ttl?e.merchant:'',n>1||(n&&ttl===e.merchant)?n+' 件商品':''].filter(Boolean).join(' · ');
-    return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><span class="amt num">-'+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join('');
+  shopsOf(c.es).map(m=>{const op=catShop.has(k+'|'+m.k),days={};m.es.forEach(e=>(days[e.date]=days[e.date]||[]).push(e));
+   return '<div class="cps"><button class="cpsh" data-s="'+esc(k+'|'+m.k)+'" aria-expanded="'+op+'">'+miniIco(m.e)+'<b>'+esc(m.name)+'</b><small>'+m.es.length+' 笔</small><span class="num">'+eur(m.v)+'</span><em>›</em></button>'+
+   (op?Object.keys(days).map(d=>{const dt=pdate(d),sum=days[d].reduce((a,e)=>a+amt(e),0);return '<section class="day"><h2><span>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 周'+'日一二三四五六'[dt.getDay()]+'</span><span class="num">'+eur(sum)+'</span></h2>'+
+    days[d].map(e=>{const n=(e.items||[]).length,ttl=titleOf(e),sub=n?n+' 件商品':'';
+     return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><span class="amt num">-'+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join(''):'')+'</div>'}).join('');
  if(first){pg.hidden=false;pg.scrollTop=0;requestAnimationFrame(()=>pg.classList.add('on'));lockScroll(true)}}
+// entries by shop (no shop -> what/category), biggest first; entries newest first
+function shopsOf(es){const M=new Map();es.slice().sort((a,b)=>(b.date+(b.ts||0))>(a.date+(a.ts||0))?1:-1).forEach(e=>{const nm=(e.merchant||'').trim(),k=nm?nm.toLowerCase():'#'+(e.what||e.category||'其他');
+  if(!M.has(k))M.set(k,{k,name:nm||e.what||e.category||'其他',e,es:[],v:0});const m=M.get(k);if(nm&&m.name===m.name.toUpperCase()&&nm!==nm.toUpperCase()){m.name=nm;m.e=e}m.es.push(e);m.v+=amt(e)});
+ return [...M.values()].sort((a,b)=>b.v-a.v)}
 function closeCatPage(){if(!catPgK)return;catPgK='';const pg=$('#catPg');pg.classList.remove('on');setTimeout(()=>{if(!catPgK)pg.hidden=true},250);if(!$('#sheet').classList.contains('on'))lockScroll(false)}
 $('#catBack').onclick=closeCatPage;
-$('#catBody').addEventListener('click',e=>openEntryFrom(e,'.card'));
+$('#catBody').addEventListener('click',e=>{const h=e.target.closest('.cpsh');if(h){const k=h.dataset.s;catShop.has(k)?catShop.delete(k):catShop.add(k);catPage(catPgK);return}openEntryFrom(e,'.card')});
 $('#ctSub').onclick=e=>openEntryFrom(e,'.csub button');
 
 /* ---------- nav ---------- */
@@ -1578,7 +1588,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797868253';
+const APPV='1797949913';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
