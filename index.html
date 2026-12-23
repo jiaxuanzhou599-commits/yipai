@@ -414,6 +414,7 @@ body.inset nav.tabs{display:none}
 .cpsh .bmini{width:28px;height:28px;flex:none}.cpsh .bmini.mcat img{width:17px;height:17px}.cpsh b{font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cpsh small{color:var(--mute);font-size:13px;flex:none}
 .cpsh .num{margin-left:auto;font-weight:700;flex:none}.cpsh em{font-style:normal;color:var(--mute);width:14px;text-align:center;flex:none;transition:transform .2s}.cpsh[aria-expanded=true] em{transform:rotate(90deg)}
 .cps .day{background:var(--bg2);border-radius:12px;padding:0 12px 2px;margin:0 0 10px}.cps .day h2{margin:0;padding:10px 0 2px;font-size:13px}.cps .card{padding:10px 0}.cps .card:last-child{border-bottom:0}
+.eFix{flex-basis:100%;display:flex;gap:8px;margin-top:6px}.eFix .btn{flex:1;min-height:40px;font-size:14px;padding:0 8px;background:var(--bg2);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -892,6 +893,8 @@ function itemRows(items){
   return '<div class="eIt"><span class="iic">'+ipPic(f)+'</span><div class="eNm"><b>'+esc(zh+q)+'</b>'+(it.name&&it.name!==it.zh?'<small>'+esc(it.name)+'</small>':'')+'</div>'+
   '<span class="ePr"><b class="num">'+eur(it.price)+'</b><button type="button" class="xdel" data-x="'+i+'" aria-label="删除这件">删除</button></span>'+nwSeg(i,it.kind)+'</div>'}).join('')}
 // confirm-sheet title: 1 item = its name, more = "共 N 件商品"
+// one line that makes the items add up to the paid total (AI missed lines, or discounts)
+const gapItem=(df,kind)=>({name:'',zh:df>0?'未列出的商品':'折扣',qty:1,price:Math.round(df*100)/100,kind:df>0?(kind||''):''});
 function itemsTitle(e){const n=(e.items||[]).map(i=>i.zh||i.name).filter(Boolean);
  if(!n.length)return e.what||e.merchant||e.category||'一笔';return n.length===1?n[0]:'共 '+n.length+' 件商品'}
 const PER_OPTS=[['','不分摊'],['mall','分摊本月（1 号到月底）'],['mon','从这天摊到月底'],['d28','28 天'],['m12','1 年']];
@@ -943,7 +946,7 @@ function editor(e,isNew){
   $('#eNW').innerHTML=expense&&n?'<span>需要 '+eur(need)+'</span><span class="w">想要 '+eur(want)+'</span>':'';$('#eNW').hidden=!(expense&&n);
   const sum=draft.items.reduce((t,i)=>t+(+i.price||0),0),df=Math.round((a-sum)*100)/100,img=draft._img;
   $('#eChk').hidden=!n&&!img;$('#eChk').classList.toggle('bad',n>0&&Math.abs(df)>AMOUNT_EPS);
-  $('#eChk').innerHTML='<span>'+(!n?'这笔没有商品明细':Math.abs(df)<=AMOUNT_EPS?'实付与 '+n+' 件商品合计一致':'商品合计 '+eur(sum)+'，比实付'+(df>0?'少 ':'多 ')+eur(Math.abs(df)))+'</span>'+(img?'<button type="button" id="eImgB">查看原图 ›</button>':'')+(img&&$('#eChk').dataset.open?'<img class="preview" src="'+img+'" alt="原图">':'');
+  $('#eChk').innerHTML='<span>'+(!n?'这笔没有商品明细':Math.abs(df)<=AMOUNT_EPS?'实付与 '+n+' 件商品合计一致':'商品合计 '+eur(sum)+'，比实付'+(df>0?'少 ':'多 ')+eur(Math.abs(df)))+'</span>'+(img?'<button type="button" id="eImgB">查看原图 ›</button>':'')+(n&&Math.abs(df)>AMOUNT_EPS?'<div class="eFix"><button type="button" class="btn" data-fix="sum">总价改成 '+eur(sum)+'</button><button type="button" class="btn" data-fix="gap">补一行差额</button></div>':'')+(img&&$('#eChk').dataset.open?'<img class="preview" src="'+img+'" alt="原图">':'');
   $('#fSave').textContent=isNew?'确认记账 '+eur(a):'保存';
  };
  const addOpen=on=>{$('#eAdd').hidden=!on;$('#eAddT').hidden=on};addOpen(!draft.items.length&&!draft._img);
@@ -959,6 +962,8 @@ function editor(e,isNew){
   $('#nName').value='';$('#nPrice').value='';paint()};
  $('#allNeed').onclick=()=>{draft.items.forEach(i=>i.kind='need');paint();updatePeriod(draft)};
  $('#panel').onclick=ev=>{
+  const fx=ev.target.closest('[data-fix]');if(fx){const sum=draft.items.reduce((t,i)=>t+(+i.price||0),0),df=Math.round((amtNow()-sum)*100)/100;
+   if(fx.dataset.fix==='sum')setAmt(sum);else draft.items.push(gapItem(df,draft.kind));paint();return}
   if(ev.target.closest('#eImgB')){const c=$('#eChk');if(c.dataset.open)delete c.dataset.open;else c.dataset.open=1;paint();return}
   const x=ev.target.closest('.xdel');if(x){const [it]=draft.items.splice(+x.dataset.x,1);setAmt(amtNow()-(+(it&&it.price)||0));paint();return}
   const c=ev.target.closest('.nw button');if(!c)return;const i=+c.closest('.nw').dataset.i,k=c.dataset.k,tgt=i<0?draft:draft.items[i];if(!tgt)return;
@@ -1028,6 +1033,7 @@ function normalize(j,source){
   if(j.per_need!=null||j.per_want!=null)e.perAlt={need:okP(j.per_need)?j.per_need:'',want:okP(j.per_want)?j.per_want:'mon'};
   if(effKind(e)==='want'&&!e.per)e.per=(e.perAlt&&e.perAlt.want)||'mon'}
  if(!e.amount&&e.items.length)e.amount=Math.round(e.items.reduce((a,i)=>a+i.price,0)*100)/100;
+ if(e.items.length){const df=Math.round((e.amount-e.items.reduce((a,i)=>a+i.price,0))*100)/100;if(Math.abs(df)>AMOUNT_EPS)e.items.push(gapItem(df,e.kind))}
  return e;
 }
 function effKind(e){const it=(e.items||[]).filter(x=>x.kind);if(!it.length)return e.kind||'';let w=0,n=0;it.forEach(x=>{const p=Math.abs(+x.price||0)||1;if(x.kind==='want')w+=p;else n+=p});return w>n?'want':'need'}
@@ -1590,7 +1596,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1798052099';
+const APPV='1798052752';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
