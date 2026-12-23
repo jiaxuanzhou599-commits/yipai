@@ -930,6 +930,8 @@ function editor(e,isNew){
  '</details>'+
  '<div class="btnrow">'+(isNew?'':'<button class="btn del" id="fDel">删除</button>')+'<button class="btn pri big" id="fSave"'+(isNew?' data-new="1"':'')+'></button></div>');
  const amtNow=()=>Math.round((parseFloat($('#fAmt').value)||0)*100)/100;
+ // the total follows item changes (delete / add), never below 0
+ const setAmt=v=>{$('#fAmt').value=Math.max(0,Math.round(v*100)/100).toFixed(curDec(curCode()))};
  const paint=()=>{const n=draft.items.length,expense=!inc(),a=amtNow();
   $('#eHead').textContent=head();
   draft.merchant=$('#fMer').value.trim();$('#eTtl').textContent=itemsTitle(draft);
@@ -953,12 +955,12 @@ function editor(e,isNew){
  $('#eAddT').onclick=()=>{addOpen(true);$('#nName').focus()};
  $('#nAdd').onclick=()=>{const nm=$('#nName').value.trim();if(!nm)return $('#nName').focus();const pr=Math.round((parseFloat($('#nPrice').value)||0)*100)/100;
   draft.items.push({name:nm,zh:nm,qty:1,price:pr,kind:draft.kind||''});
-  if(!(parseFloat($('#fAmt').value)>0))$('#fAmt').value=draft.items.reduce((a,i)=>a+(+i.price||0),0).toFixed(2);
+  setAmt(amtNow()+pr);
   $('#nName').value='';$('#nPrice').value='';paint()};
  $('#allNeed').onclick=()=>{draft.items.forEach(i=>i.kind='need');paint();updatePeriod(draft)};
  $('#panel').onclick=ev=>{
   if(ev.target.closest('#eImgB')){const c=$('#eChk');if(c.dataset.open)delete c.dataset.open;else c.dataset.open=1;paint();return}
-  const x=ev.target.closest('.xdel');if(x){draft.items.splice(+x.dataset.x,1);paint();return}
+  const x=ev.target.closest('.xdel');if(x){const [it]=draft.items.splice(+x.dataset.x,1);setAmt(amtNow()-(+(it&&it.price)||0));paint();return}
   const c=ev.target.closest('.nw button');if(!c)return;const i=+c.closest('.nw').dataset.i,k=c.dataset.k,tgt=i<0?draft:draft.items[i];if(!tgt)return;
   tgt.kind=k;segSet(c.closest('.nw'),'k',k);paint();updatePeriod(draft)};
  paint();
@@ -1588,7 +1590,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1797949913';
+const APPV='1798052099';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
