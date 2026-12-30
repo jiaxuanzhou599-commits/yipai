@@ -359,6 +359,15 @@ body.inset nav.tabs{display:none}
 .cst{flex:1;min-width:0;display:flex;align-items:center;text-align:left}.cst>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scard .tbl{background:none;padding:0}
 .gal .k.w{color:var(--want);border-color:var(--want)}
+/* split with people */
+.spB{display:flex;gap:16px}.spOne{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:4px;font-size:15px}.spOne[hidden]{display:none}
+.spOne button.lk{border:0;background:none;color:var(--teal);font-weight:600;font-size:15px;min-height:40px;padding:0}
+.spTag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:8px;background:var(--bg2);color:var(--teal);font-size:12px;font-weight:600}
+.stp{display:inline-flex;align-items:center;background:var(--bg2);border-radius:10px;padding:3px}.stp button{border:0;background:none;width:32px;min-height:32px;font-size:18px;color:var(--teal);padding:0}.stp button:disabled{opacity:.3}.stp b{min-width:36px;text-align:center;font-size:14px;white-space:nowrap}
+.eIt .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);background:none;padding:0;color:#FFF8F2;font-size:14px;line-height:1;justify-self:center}.eIt .ck[aria-checked=true]{background:var(--tealbg);border-color:var(--tealbg)}
+.eIt.spPick{cursor:pointer;min-height:58px}.spAll{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;font-size:15px;font-weight:600}
+.spSum{background:light-dark(#FFFDF9,#241A16);border-radius:14px;padding:10px 16px;margin-top:14px;font-size:15px}.spSum[hidden]{display:none}
+.spSum div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.spSum span{color:var(--mute)}.spSum .me{font-weight:700}.spSum .me span{color:var(--ink)}.spSum .me b{color:var(--teal)}
 /* confirm sheet (A) */
 .eTop{display:flex;align-items:center;gap:10px;margin-top:2px}
 .eAmt{flex:1;min-width:0;display:flex;align-items:baseline;color:var(--teal)}
@@ -873,7 +882,7 @@ function render(){try{homeAv()}catch(e){}
   const dt=new Date(d+'T12:00');
   return '<section class="day"><h2><span>'+(dt.getMonth()+1)+'月'+dt.getDate()+'日 '+'周'+'日一二三四五六'[dt.getDay()]+'</span><span class="num">支出 '+eur(out)+'</span></h2>'+
   days[d].map(e=>{const n=(e.items||[]).length;
-   const ttl=titleOf(e),sub=[e.category,e.per==='mon'||e.per==='mall'?'':perLabel(e),e.merchant&&e.merchant!==ttl?e.merchant:'',(n>1||(n&&ttl===e.merchant))?n+' 件商品':''].filter(Boolean).join(' · ');
+   const ttl=titleOf(e),sub=[e.category,e.per==='mon'||e.per==='mall'?'':perLabel(e),e.merchant&&e.merchant!==ttl?e.merchant:'',(n>1||(n&&ttl===e.merchant))?n+' 件商品':'',e.paid!=null?'平分，实付 '+eur(e.paid):''].filter(Boolean).join(' · ');
    return '<button class="card" data-id="'+esc(e.id)+'">'+icoFor(e)+'<span class="mid"><b>'+esc(ttl)+'</b><small>'+esc(sub)+'</small>'+'</span><span class="amt num'+(e.type==='income'?' in':'')+'">'+(e.type==='income'?'+':'-')+eur(e.amount)+'</span></button>'}).join('')+'</section>'}).join('')
  :'<div class="empty">这个月还没有记录。<br>拍一张小票，或说一句“午饭 12 块 5”试试。</div>';
  if($('#v-stats').classList.contains('on'))renderStats();
@@ -887,10 +896,35 @@ function closeSheet(save){const f=onClose;onClose=null;if(save!==false&&f)f();$(
 $('#sheet').addEventListener('touchmove',e=>{const pn=$('#panel');if(!pn.contains(e.target)||pn.scrollHeight<=pn.clientHeight+1)e.preventDefault()},{passive:false});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('.xclose'))closeSheet()});
 
+/* ---------- split with people (平分) ----------
+   Saved entry: amount / item.price = MY share, so budget, stats and pool need no special case.
+   paid / item.full = what was really paid; ppl = number of people incl. me.
+   The editor works on the full prices: splitOpen() on open, splitClose() on save. */
+const r2=v=>Math.round(v*100)/100,MAXP=20;
+function splitOpen(e){if(e.paid!=null){e.amount=e.paid;delete e.paid}(e.items||[]).forEach(i=>{if(i.full!=null){i.price=i.full;delete i.full}});return e}
+// n people share `full`: the others pay whole cents, the odd cents stay with the payer
+function splitEach(full,n){const u=10**curDec(curCode());return Math.trunc(Math.round(full*u)/n)/u}
+// groups by head count, over full prices: [{n,sum,each,items}]
+function splitGroups(e){if(e.type==='income')return[];const it=e.items||[];
+ if(!it.length)return e.ppl>1?[{n:e.ppl,sum:+e.amount||0,each:splitEach(+e.amount||0,e.ppl),items:[]}]:[];
+ const m=new Map();it.forEach(i=>{if(i.ppl>1){if(!m.has(i.ppl))m.set(i.ppl,[]);m.get(i.ppl).push(i)}});
+ return[...m].map(([n,items])=>{const sum=r2(items.reduce((t,i)=>t+(+i.price||0),0));return{n,sum,each:splitEach(sum,n),items}})}
+function splitClose(e){const d=JSON.parse(JSON.stringify(e)),g=splitGroups(d),u=10**curDec(curCode());
+ if(d.type==='income'||(d.items||[]).length)delete d.ppl;(d.items||[]).forEach(i=>{if(d.type==='income'||!(i.ppl>1))delete i.ppl});
+ if(!g.length)return d;
+ d.paid=+d.amount||0;let others=0;
+ g.forEach(x=>{others+=x.each*(x.n-1);const mine=r2(x.sum-x.each*(x.n-1));let cum=0,prev=0;
+  // running total keeps the item shares adding up to `mine` exactly
+  x.items.forEach((i,k)=>{const f=+i.price||0;cum+=f;const t=k===x.items.length-1?mine:Math.round(cum/x.n*u)/u;i.full=f;i.price=r2(t-prev);prev=t})});
+ d.amount=r2(d.paid-others);return d}
+
 function nwSeg(i,k){return '<span class="nw" data-i="'+i+'">'+[['need','需要'],['want','想要']].map(([v,t])=>'<button type="button" data-k="'+v+'" aria-pressed="'+(k===v)+'">'+t+'</button>').join('')+'</span>'}
-function itemRows(items){
- return items.map((it,i)=>{const f=icoName((it.zh||'')+' '+(it.name||''))||'box',zh=it.zh||it.name,q=it.qty&&it.qty!=1?' × '+it.qty:'';
-  return '<div class="eIt"><span class="iic">'+ipPic(f)+'</span><div class="eNm"><b>'+esc(zh+q)+'</b>'+(it.name&&it.name!==it.zh?'<small>'+esc(it.name)+'</small>':'')+'</div>'+
+const stepper=(k,n)=>'<span class="stp" data-p="'+k+'"><button type="button" data-d="-1" aria-label="少一个人"'+(n<=2?' disabled':'')+'>−</button><b>'+n+' 人</b><button type="button" data-d="1" aria-label="多一个人"'+(n>=MAXP?' disabled':'')+'>＋</button></span>';
+function itemRows(items,mine,pick){
+ return items.map((it,i)=>{const on=it.ppl>1;const f=icoName((it.zh||'')+' '+(it.name||''))||'box',zh=it.zh||it.name,q=it.qty&&it.qty!=1?' × '+it.qty:'';
+  const nm='<div class="eNm"><b>'+esc(zh+q)+'</b>'+(it.name&&it.name!==it.zh?'<small>'+esc(it.name)+'</small>':'')+(on&&!pick&&mine?'<span class="spTag">'+it.ppl+' 人平分 · 我 '+eur(mine[i].price)+'</span>':'')+'</div>';
+  if(pick)return '<div class="eIt spPick" data-pick="'+i+'"><button type="button" class="ck" role="checkbox" aria-checked="'+on+'" aria-label="平分'+esc(zh)+'">'+(on?'✓':'')+'</button>'+nm+'<span class="ePr"><b class="num">'+eur(it.price)+'</b></span>'+(on?stepper(i,it.ppl):'<span></span>')+'</div>';
+  return '<div class="eIt"><span class="iic">'+ipPic(f)+'</span>'+nm+
   '<span class="ePr"><b class="num">'+eur(it.price)+'</b><button type="button" class="xdel" data-x="'+i+'" aria-label="删除这件">删除</button></span>'+nwSeg(i,it.kind)+'</div>'}).join('')}
 // confirm-sheet title: 1 item = its name, more = "共 N 件商品"
 // one line that makes the items add up to the paid total (AI missed lines, or discounts)
@@ -905,7 +939,7 @@ function updatePeriod(d){if(d.type==='income')return;const ek=effKind(d),sel=$('
  if(![...sel.options].some(o=>o.value===nv)){if(/^d\d+$/.test(nv)){sel.value='custom';$('#fPerN').value=nv.slice(1)}else{const o=document.createElement('option');o.value=nv;o.textContent=perText(nv);sel.insertBefore(o,sel.lastElementChild);sel.value=nv}}else sel.value=nv;
  sel.onchange&&sel.onchange();toast('分摊已改为「'+sel.options[sel.selectedIndex].text+'」')}
 function editor(e,isNew){
- const draft=JSON.parse(JSON.stringify(e));if(!draft.book)draft.book=isNew?curBook().id:'daily';draft.items=draft.items||[];
+ let pick=false,pickN=2;const draft=splitOpen(JSON.parse(JSON.stringify(e)));if(!draft.book)draft.book=isNew?curBook().id:'daily';draft.items=draft.items||[];
  const inc=()=>draft.type==='income',cats=inc()?INCATS:CATS,pv=draft.per||'';
  const head=()=>isNew?(inc()?'确认这笔收入':'确认这笔支出'):(inc()?'收入详情':'消费详情');
  const perSel=PER_OPTS.concat(/^m\d+$/.test(pv)&&pv!=='m12'?[[pv,perText(pv)]]:[]).concat([['custom','自定义天数…']]).map(([v,t])=>'<option value="'+v+'"'+(pv===v||(v==='custom'&&/^d\d+$/.test(pv)&&pv!=='d28')?' selected':'')+'>'+t+'</option>').join('');
@@ -916,9 +950,9 @@ function editor(e,isNew){
  '<div class="eTop"><label class="eAmt"><span>'+esc(csym())+'</span><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="金额" value="'+esc(draft.amount===''||draft.amount==null?'':(+draft.amount).toFixed(curDec(curCode())))+'"></label>'+
  '<label class="eCat"><select id="fCat" aria-label="分类">'+cats.map(c=>'<option'+(c===draft.category?' selected':'')+'>'+c+'</option>').join('')+'</select><i>⌄</i></label></div>'+
  '<div class="eTtl" id="eTtl"></div><button type="button" class="eSub" id="eSub"></button>'+
- '<div id="eKind"></div>'+
- '<div class="eItH" id="eItH"><span>商品明细</span><button type="button" id="allNeed">全部标为需要</button></div>'+
- '<div id="fItems"></div><div class="eNW" id="eNW"></div>'+
+ '<div id="eKind"></div><div class="spOne" id="spOne"></div>'+
+ '<div class="eItH" id="eItH"><span id="eItT">商品明细</span><span class="spB"><button type="button" id="spGo">和人平分</button><button type="button" id="allNeed">全部标为需要</button></span></div>'+
+ '<div id="spAll"></div><div id="fItems"></div><div class="spSum" id="spSum" hidden></div><div class="eNW" id="eNW"></div>'+
  '<button type="button" class="eAddT" id="eAddT">＋ 加一件商品</button>'+
  '<div class="addit" id="eAdd"><input id="nName" placeholder="买了什么，如：一瓶水"><input id="nPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="'+esc(csym())+'"><button type="button" class="btn" id="nAdd">添加</button></div>'+
  '<div class="eChk" id="eChk"></div>'+
@@ -936,18 +970,24 @@ function editor(e,isNew){
  // the total follows item changes (delete / add), never below 0
  const setAmt=v=>{$('#fAmt').value=Math.max(0,Math.round(v*100)/100).toFixed(curDec(curCode()))};
  const paint=()=>{const n=draft.items.length,expense=!inc(),a=amtNow();
+  if(n)delete draft.ppl;if(!n||!expense)pick=false;draft.amount=a;
+  const sp=splitClose(draft),gs=splitGroups(draft);
   $('#eHead').textContent=head();
   draft.merchant=$('#fMer').value.trim();$('#eTtl').textContent=itemsTitle(draft);
   const dd=pdate($('#fDate').value||today());$('#eSub').textContent=[draft.merchant,(dd.getMonth()+1)+' 月 '+dd.getDate()+' 日',books().length>1&&$('#fBook')?bookName($('#fBook').value):''].filter(Boolean).join(' · ');
   $('#eKind').innerHTML=expense&&!n?'<div class="eKind"><span>这笔是</span>'+nwSeg(-1,draft.kind)+'</div>':'';
-  $('#eItH').hidden=!n;$('#allNeed').hidden=!expense;
-  $('#fItems').innerHTML=itemRows(draft.items);$('#fItems').classList.toggle('inc',!expense);
-  const{need,want}=kindTotals([{amount:draft.items.reduce((t,i)=>t+(+i.price||0),0),items:draft.items}]);
+  $('#eItH').hidden=!n;$('#spGo').hidden=!expense;$('#allNeed').hidden=!expense;
+  $('#eItT').textContent=pick?'选要平分的商品':'商品明细';$('#spGo').textContent=pick?'完成':'和人平分';$('#allNeed').textContent=pick?(draft.items.every(i=>i.ppl>1)?'全不选':'全选'):'全部标为需要';
+  $('#spOne').hidden=n>0||!expense;$('#spOne').innerHTML=draft.ppl>1?'<span>几个人分（含你）</span><span class="spB">'+stepper('one',draft.ppl)+'<button type="button" class="lk" data-sp="off">不分了</button></span>':'<button type="button" class="lk" data-sp="on">和人平分</button>';
+  $('#spAll').innerHTML=pick?'<div class="spAll"><span>几个人分（含你）</span>'+stepper('all',pickN)+'</div>':'';
+  $('#spSum').hidden=!gs.length;$('#spSum').innerHTML=gs.length?'<div><span>你付了</span><b class="num">'+eur(a)+'</b></div>'+gs.map(g=>'<div><span>'+(gs.length>1?g.n+' 人分的，':'')+(g.n>2?'其他 '+(g.n-1)+' 人每人给你':'对方给你')+'</span><b class="num">'+eur(g.each)+'</b></div>').join('')+'<div class="me"><span>你那份，记进账本</span><b class="num">'+eur(sp.amount)+'</b></div>':'';
+  $('#fItems').innerHTML=itemRows(draft.items,sp.items,pick);$('#fItems').classList.toggle('inc',!expense);
+  const{need,want}=kindTotals([{amount:sp.items.reduce((t,i)=>t+(+i.price||0),0),items:sp.items}]);
   $('#eNW').innerHTML=expense&&n?'<span>需要 '+eur(need)+'</span><span class="w">想要 '+eur(want)+'</span>':'';$('#eNW').hidden=!(expense&&n);
   const sum=draft.items.reduce((t,i)=>t+(+i.price||0),0),df=Math.round((a-sum)*100)/100,img=draft._img;
   $('#eChk').hidden=!n&&!img;$('#eChk').classList.toggle('bad',n>0&&Math.abs(df)>AMOUNT_EPS);
   $('#eChk').innerHTML='<span>'+(!n?'这笔没有商品明细':Math.abs(df)<=AMOUNT_EPS?'实付与 '+n+' 件商品合计一致':'商品合计 '+eur(sum)+'，比实付'+(df>0?'少 ':'多 ')+eur(Math.abs(df)))+'</span>'+(img?'<button type="button" id="eImgB">查看原图 ›</button>':'')+(n&&Math.abs(df)>AMOUNT_EPS?'<div class="eFix"><button type="button" class="btn" data-fix="sum">总价改成 '+eur(sum)+'</button><button type="button" class="btn" data-fix="gap">补一行差额</button></div>':'')+(img&&$('#eChk').dataset.open?'<img class="preview" src="'+img+'" alt="原图">':'');
-  $('#fSave').textContent=isNew?'确认记账 '+eur(a):'保存';
+  $('#fSave').textContent=isNew?'确认记账 '+eur(sp.amount):'保存';
  };
  const addOpen=on=>{$('#eAdd').hidden=!on;$('#eAddT').hidden=on};addOpen(!draft.items.length&&!draft._img);
  {const sync=()=>{$('#fPerN').style.display=$('#fPer').value==='custom'?'block':'none'};$('#fPer').onchange=sync;sync()}
@@ -960,8 +1000,13 @@ function editor(e,isNew){
   draft.items.push({name:nm,zh:nm,qty:1,price:pr,kind:draft.kind||''});
   setAmt(amtNow()+pr);
   $('#nName').value='';$('#nPrice').value='';paint()};
- $('#allNeed').onclick=()=>{draft.items.forEach(i=>i.kind='need');paint();updatePeriod(draft)};
+ $('#spGo').onclick=()=>{pick=!pick;if(pick){const f=draft.items.find(i=>i.ppl>1);pickN=f?f.ppl:2}paint()};
+ $('#allNeed').onclick=()=>{if(pick){const all=draft.items.every(i=>i.ppl>1);draft.items.forEach(i=>{if(all)delete i.ppl;else if(!(i.ppl>1))i.ppl=pickN});paint();return}draft.items.forEach(i=>i.kind='need');paint();updatePeriod(draft)};
  $('#panel').onclick=ev=>{
+  const st=ev.target.closest('.stp');if(st){const b=ev.target.closest('button');if(!b||b.disabled)return;const k=st.dataset.p,to=v=>Math.min(MAXP,Math.max(2,v+ +b.dataset.d));
+   if(k==='one')draft.ppl=to(draft.ppl);else if(k==='all'){pickN=to(pickN);draft.items.forEach(i=>{if(i.ppl>1)i.ppl=pickN})}else draft.items[+k].ppl=to(draft.items[+k].ppl);paint();return}
+  const so=ev.target.closest('[data-sp]');if(so){if(so.dataset.sp==='on')draft.ppl=2;else delete draft.ppl;paint();return}
+  const pk=ev.target.closest('[data-pick]');if(pk){const it=draft.items[+pk.dataset.pick];if(it.ppl>1)delete it.ppl;else it.ppl=pickN;paint();return}
   const fx=ev.target.closest('[data-fix]');if(fx){const sum=draft.items.reduce((t,i)=>t+(+i.price||0),0),df=Math.round((amtNow()-sum)*100)/100;
    if(fx.dataset.fix==='sum')setAmt(sum);else draft.items.push(gapItem(df,draft.kind));paint();return}
   if(ev.target.closest('#eImgB')){const c=$('#eChk');if(c.dataset.open)delete c.dataset.open;else c.dataset.open=1;paint();return}
@@ -974,7 +1019,7 @@ function editor(e,isNew){
   draft.amount=amtNow();draft.category=$('#fCat').value;if($('#fBook'))draft.book=$('#fBook').value;draft.date=$('#fDate').value||today();
   draft.merchant=$('#fMer').value.trim();draft.note=$('#fNote').value.trim();{const pv=$('#fPer').value,n=parseInt($('#fPerN').value);draft.per=pv==='custom'?(n>0?'d'+n:''):pv;if(!draft.per)delete draft.per}
   delete draft._img;draft.items.forEach(i=>delete i._loading);
-  if(!draft.ts)draft.ts=Date.now();return draft};
+  if(!draft.ts)draft.ts=Date.now();return splitClose(draft)};
  const orig=isNew?'':JSON.stringify(collect());
  // an existing entry keeps its edits however the sheet is closed
  if(!isNew)onClose=()=>{const e2=collect();if(JSON.stringify(e2)!==orig){put(e2);toast('已保存')}};
@@ -1596,7 +1641,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1798052752';
+const APPV='1798668007';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
