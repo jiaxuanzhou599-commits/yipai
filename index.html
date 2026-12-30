@@ -360,12 +360,16 @@ body.inset nav.tabs{display:none}
 .scard .tbl{background:none;padding:0}
 .gal .k.w{color:var(--want);border-color:var(--want)}
 /* split with people */
-.spB{display:flex;gap:16px}.spOne{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:4px;font-size:15px}.spOne[hidden]{display:none}
-.spOne button.lk{border:0;background:none;color:var(--teal);font-weight:600;font-size:15px;min-height:40px;padding:0}
+#spOne[hidden]{display:none}#spOne button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:52px;border:0;border-bottom:1px solid var(--rule);background:none;padding:0;color:var(--ink);font-size:15px}#spOne em{font-style:normal;color:var(--mute)}
 .spTag{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:8px;background:var(--bg2);color:var(--teal);font-size:12px;font-weight:600}
 .stp{display:inline-flex;align-items:center;background:var(--bg2);border-radius:10px;padding:3px}.stp button{border:0;background:none;width:32px;min-height:32px;font-size:18px;color:var(--teal);padding:0}.stp button:disabled{opacity:.3}.stp b{min-width:36px;text-align:center;font-size:14px;white-space:nowrap}
-.eIt .ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--mute);background:none;padding:0;color:#FFF8F2;font-size:14px;line-height:1;justify-self:center}.eIt .ck[aria-checked=true]{background:var(--tealbg);border-color:var(--tealbg)}
-.eIt.spPick{cursor:pointer;min-height:58px}.spAll{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;font-size:15px;font-weight:600}
+#fItems:not(.inc) .eIt{cursor:pointer}
+.spBox{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.spCard{width:100%;max-width:720px;background:var(--bg);border-radius:20px 20px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));animation:spUp .2s ease}@keyframes spUp{from{transform:translateY(40px);opacity:0}}@media(prefers-reduced-motion:reduce){.spCard{animation:none}}
+.spT{display:flex;justify-content:space-between;gap:12px;font-size:19px;font-weight:700}.spT b:first-child{overflow-wrap:anywhere}
+.spSeg{display:flex;background:var(--bg2);border-radius:14px;padding:4px;margin:16px 0 4px}.spSeg button{flex:1;border:0;background:none;border-radius:11px;min-height:44px;font-size:15px;color:var(--mute)}.spSeg button[aria-pressed=true]{background:var(--tealbg);color:#FFF8F2;font-weight:600}
+.spR{display:flex;justify-content:space-between;align-items:center;min-height:48px;font-size:15px}.spR .num{font-weight:700;font-size:17px;color:var(--teal)}
+.spCard .btn.pri{display:block;width:100%;margin-top:10px}
 .spSum{background:light-dark(#FFFDF9,#241A16);border-radius:14px;padding:10px 16px;margin-top:14px;font-size:15px}.spSum[hidden]{display:none}
 .spSum div{display:flex;justify-content:space-between;gap:12px;padding:5px 0}.spSum span{color:var(--mute)}.spSum .me{font-weight:700}.spSum .me span{color:var(--ink)}.spSum .me b{color:var(--teal)}
 /* confirm sheet (A) */
@@ -892,7 +896,7 @@ function openSheet(html){const m=html.match(/^<h3[^>]*>[\s\S]*?<\/h3>/),h=m?m[0]
 let lockY=null;function lockScroll(on){const b=document.body;if(on&&lockY===null){lockY=window.scrollY;b.style.position='fixed';b.style.top=-lockY+'px';b.style.left='0';b.style.right='0';b.style.overflow='hidden'}
  else if(!on&&lockY!==null){b.style.position=b.style.top=b.style.left=b.style.right=b.style.overflow='';window.scrollTo(0,lockY);lockY=null}}
 let onClose=null;
-function closeSheet(save){const f=onClose;onClose=null;if(save!==false&&f)f();$('#sheet').classList.remove('on');kbFit();$('#panel').innerHTML='';$('#panel').onclick=null;lockScroll(false);setTimeout(fixVP,150)}
+function closeSheet(save){document.querySelectorAll('.spBox').forEach(x=>x.remove());const f=onClose;onClose=null;if(save!==false&&f)f();$('#sheet').classList.remove('on');kbFit();$('#panel').innerHTML='';$('#panel').onclick=null;lockScroll(false);setTimeout(fixVP,150)}
 $('#sheet').addEventListener('touchmove',e=>{const pn=$('#panel');if(!pn.contains(e.target)||pn.scrollHeight<=pn.clientHeight+1)e.preventDefault()},{passive:false});
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('.xclose'))closeSheet()});
 
@@ -919,12 +923,22 @@ function splitClose(e){const d=JSON.parse(JSON.stringify(e)),g=splitGroups(d),u=
  d.amount=r2(d.paid-others);return d}
 
 function nwSeg(i,k){return '<span class="nw" data-i="'+i+'">'+[['need','需要'],['want','想要']].map(([v,t])=>'<button type="button" data-k="'+v+'" aria-pressed="'+(k===v)+'">'+t+'</button>').join('')+'</span>'}
-const stepper=(k,n)=>'<span class="stp" data-p="'+k+'"><button type="button" data-d="-1" aria-label="少一个人"'+(n<=2?' disabled':'')+'>−</button><b>'+n+' 人</b><button type="button" data-d="1" aria-label="多一个人"'+(n>=MAXP?' disabled':'')+'>＋</button></span>';
-function itemRows(items,mine,pick){
+// small box over the editor: 不平分 / AA / 多人平分 for one item, all items or the whole entry (n=0: nothing chosen yet)
+function splitBox(name,price,n,cb){const el=document.createElement('div');el.className='spBox';
+ const draw=()=>{el.innerHTML='<div class="spCard" role="dialog" aria-modal="true" aria-label="平分"><div class="spT"><b>'+esc(name)+'</b><b class="num">'+eur(price)+'</b></div>'+
+  '<div class="spSeg">'+[[1,'不平分'],[2,'AA'],[3,'多人平分']].map(([v,t])=>'<button type="button" data-n="'+v+'" aria-pressed="'+(Math.min(n,3)===v)+'">'+t+'</button>').join('')+'</div>'+
+  (n>2?'<div class="spR"><span>几个人（含你）</span><span class="stp"><button type="button" data-d="-1" aria-label="少一个人"'+(n<=3?' disabled':'')+'>−</button><b>'+n+' 人</b><button type="button" data-d="1" aria-label="多一个人"'+(n>=MAXP?' disabled':'')+'>＋</button></span></div>':'')+
+  (n>1?'<div class="spR"><span>每人</span><b class="num">'+eur(price/n)+'</b></div>':'')+
+  '<button type="button" class="btn pri" data-ok>完成</button></div>'};
+ const end=()=>{el.remove();if(n)cb(n)};
+ el.onclick=ev=>{const b=ev.target.closest('button');if(ev.target===el)return end();if(!b||b.disabled)return;
+  if(b.dataset.n){const v=+b.dataset.n;if(Math.min(n,3)!==v)n=v}else if(b.dataset.d)n+=+b.dataset.d;else return end();
+  el.querySelector('.spCard').style.animation='none';draw();el.querySelector('.spCard').style.animation='none'};
+ draw();$('#sheet').appendChild(el)}
+function itemRows(items,mine){
  return items.map((it,i)=>{const on=it.ppl>1;const f=icoName((it.zh||'')+' '+(it.name||''))||'box',zh=it.zh||it.name,q=it.qty&&it.qty!=1?' × '+it.qty:'';
-  const nm='<div class="eNm"><b>'+esc(zh+q)+'</b>'+(it.name&&it.name!==it.zh?'<small>'+esc(it.name)+'</small>':'')+(on&&!pick&&mine?'<span class="spTag">'+it.ppl+' 人平分 · 我 '+eur(mine[i].price)+'</span>':'')+'</div>';
-  if(pick)return '<div class="eIt spPick" data-pick="'+i+'"><button type="button" class="ck" role="checkbox" aria-checked="'+on+'" aria-label="平分'+esc(zh)+'">'+(on?'✓':'')+'</button>'+nm+'<span class="ePr"><b class="num">'+eur(it.price)+'</b></span>'+(on?stepper(i,it.ppl):'<span></span>')+'</div>';
-  return '<div class="eIt"><span class="iic">'+ipPic(f)+'</span>'+nm+
+  const nm='<div class="eNm"><b>'+esc(zh+q)+'</b>'+(it.name&&it.name!==it.zh?'<small>'+esc(it.name)+'</small>':'')+(on&&mine?'<span class="spTag">'+it.ppl+' 人平分 · 我 '+eur(mine[i].price)+'</span>':'')+'</div>';
+  return '<div class="eIt" data-it="'+i+'"><span class="iic">'+ipPic(f)+'</span>'+nm+
   '<span class="ePr"><b class="num">'+eur(it.price)+'</b><button type="button" class="xdel" data-x="'+i+'" aria-label="删除这件">删除</button></span>'+nwSeg(i,it.kind)+'</div>'}).join('')}
 // confirm-sheet title: 1 item = its name, more = "共 N 件商品"
 // one line that makes the items add up to the paid total (AI missed lines, or discounts)
@@ -939,7 +953,7 @@ function updatePeriod(d){if(d.type==='income')return;const ek=effKind(d),sel=$('
  if(![...sel.options].some(o=>o.value===nv)){if(/^d\d+$/.test(nv)){sel.value='custom';$('#fPerN').value=nv.slice(1)}else{const o=document.createElement('option');o.value=nv;o.textContent=perText(nv);sel.insertBefore(o,sel.lastElementChild);sel.value=nv}}else sel.value=nv;
  sel.onchange&&sel.onchange();toast('分摊已改为「'+sel.options[sel.selectedIndex].text+'」')}
 function editor(e,isNew){
- let pick=false,pickN=2;const draft=splitOpen(JSON.parse(JSON.stringify(e)));if(!draft.book)draft.book=isNew?curBook().id:'daily';draft.items=draft.items||[];
+ const draft=splitOpen(JSON.parse(JSON.stringify(e)));if(!draft.book)draft.book=isNew?curBook().id:'daily';draft.items=draft.items||[];
  const inc=()=>draft.type==='income',cats=inc()?INCATS:CATS,pv=draft.per||'';
  const head=()=>isNew?(inc()?'确认这笔收入':'确认这笔支出'):(inc()?'收入详情':'消费详情');
  const perSel=PER_OPTS.concat(/^m\d+$/.test(pv)&&pv!=='m12'?[[pv,perText(pv)]]:[]).concat([['custom','自定义天数…']]).map(([v,t])=>'<option value="'+v+'"'+(pv===v||(v==='custom'&&/^d\d+$/.test(pv)&&pv!=='d28')?' selected':'')+'>'+t+'</option>').join('');
@@ -950,9 +964,9 @@ function editor(e,isNew){
  '<div class="eTop"><label class="eAmt"><span>'+esc(csym())+'</span><input id="fAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="金额" value="'+esc(draft.amount===''||draft.amount==null?'':(+draft.amount).toFixed(curDec(curCode())))+'"></label>'+
  '<label class="eCat"><select id="fCat" aria-label="分类">'+cats.map(c=>'<option'+(c===draft.category?' selected':'')+'>'+c+'</option>').join('')+'</select><i>⌄</i></label></div>'+
  '<div class="eTtl" id="eTtl"></div><button type="button" class="eSub" id="eSub"></button>'+
- '<div id="eKind"></div><div class="spOne" id="spOne"></div>'+
- '<div class="eItH" id="eItH"><span id="eItT">商品明细</span><span class="spB"><button type="button" id="spGo">和人平分</button><button type="button" id="allNeed">全部标为需要</button></span></div>'+
- '<div id="spAll"></div><div id="fItems"></div><div class="spSum" id="spSum" hidden></div><div class="eNW" id="eNW"></div>'+
+ '<div id="eKind"></div><div id="spOne"></div>'+
+ '<div class="eItH" id="eItH"><span>商品明细</span><button type="button" id="spAll">全部商品平分</button></div>'+
+ '<div id="fItems"></div><div class="spSum" id="spSum" hidden></div><div class="eNW" id="eNW"></div>'+
  '<button type="button" class="eAddT" id="eAddT">＋ 加一件商品</button>'+
  '<div class="addit" id="eAdd"><input id="nName" placeholder="买了什么，如：一瓶水"><input id="nPrice" type="text" inputmode="decimal" autocomplete="off" placeholder="'+esc(csym())+'"><button type="button" class="btn" id="nAdd">添加</button></div>'+
  '<div class="eChk" id="eChk"></div>'+
@@ -970,18 +984,16 @@ function editor(e,isNew){
  // the total follows item changes (delete / add), never below 0
  const setAmt=v=>{$('#fAmt').value=Math.max(0,Math.round(v*100)/100).toFixed(curDec(curCode()))};
  const paint=()=>{const n=draft.items.length,expense=!inc(),a=amtNow();
-  if(n)delete draft.ppl;if(!n||!expense)pick=false;draft.amount=a;
+  if(n)delete draft.ppl;draft.amount=a;
   const sp=splitClose(draft),gs=splitGroups(draft);
   $('#eHead').textContent=head();
   draft.merchant=$('#fMer').value.trim();$('#eTtl').textContent=itemsTitle(draft);
   const dd=pdate($('#fDate').value||today());$('#eSub').textContent=[draft.merchant,(dd.getMonth()+1)+' 月 '+dd.getDate()+' 日',books().length>1&&$('#fBook')?bookName($('#fBook').value):''].filter(Boolean).join(' · ');
   $('#eKind').innerHTML=expense&&!n?'<div class="eKind"><span>这笔是</span>'+nwSeg(-1,draft.kind)+'</div>':'';
-  $('#eItH').hidden=!n;$('#spGo').hidden=!expense;$('#allNeed').hidden=!expense;
-  $('#eItT').textContent=pick?'选要平分的商品':'商品明细';$('#spGo').textContent=pick?'完成':'和人平分';$('#allNeed').textContent=pick?(draft.items.every(i=>i.ppl>1)?'全不选':'全选'):'全部标为需要';
-  $('#spOne').hidden=n>0||!expense;$('#spOne').innerHTML=draft.ppl>1?'<span>几个人分（含你）</span><span class="spB">'+stepper('one',draft.ppl)+'<button type="button" class="lk" data-sp="off">不分了</button></span>':'<button type="button" class="lk" data-sp="on">和人平分</button>';
-  $('#spAll').innerHTML=pick?'<div class="spAll"><span>几个人分（含你）</span>'+stepper('all',pickN)+'</div>':'';
+  $('#eItH').hidden=!n;$('#spAll').hidden=!expense;
+  $('#spOne').hidden=n>0||!expense;$('#spOne').innerHTML='<button type="button"><span>和人平分</span><em>'+(draft.ppl>1?draft.ppl+' 人平分':'不平分')+' ›</em></button>';
   $('#spSum').hidden=!gs.length;$('#spSum').innerHTML=gs.length?'<div><span>你付了</span><b class="num">'+eur(a)+'</b></div>'+gs.map(g=>'<div><span>'+(gs.length>1?g.n+' 人分的，':'')+(g.n>2?'其他 '+(g.n-1)+' 人每人给你':'对方给你')+'</span><b class="num">'+eur(g.each)+'</b></div>').join('')+'<div class="me"><span>你那份，记进账本</span><b class="num">'+eur(sp.amount)+'</b></div>':'';
-  $('#fItems').innerHTML=itemRows(draft.items,sp.items,pick);$('#fItems').classList.toggle('inc',!expense);
+  $('#fItems').innerHTML=itemRows(draft.items,sp.items);$('#fItems').classList.toggle('inc',!expense);
   const{need,want}=kindTotals([{amount:sp.items.reduce((t,i)=>t+(+i.price||0),0),items:sp.items}]);
   $('#eNW').innerHTML=expense&&n?'<span>需要 '+eur(need)+'</span><span class="w">想要 '+eur(want)+'</span>':'';$('#eNW').hidden=!(expense&&n);
   const sum=draft.items.reduce((t,i)=>t+(+i.price||0),0),df=Math.round((a-sum)*100)/100,img=draft._img;
@@ -1000,18 +1012,18 @@ function editor(e,isNew){
   draft.items.push({name:nm,zh:nm,qty:1,price:pr,kind:draft.kind||''});
   setAmt(amtNow()+pr);
   $('#nName').value='';$('#nPrice').value='';paint()};
- $('#spGo').onclick=()=>{pick=!pick;if(pick){const f=draft.items.find(i=>i.ppl>1);pickN=f?f.ppl:2}paint()};
- $('#allNeed').onclick=()=>{if(pick){const all=draft.items.every(i=>i.ppl>1);draft.items.forEach(i=>{if(all)delete i.ppl;else if(!(i.ppl>1))i.ppl=pickN});paint();return}draft.items.forEach(i=>i.kind='need');paint();updatePeriod(draft)};
+ // every item at once; mixed head counts start with nothing chosen
+ $('#spAll').onclick=()=>{const c=new Set(draft.items.map(i=>i.ppl||1));splitBox('全部 '+draft.items.length+' 件商品',draft.items.reduce((t,i)=>t+(+i.price||0),0),c.size===1?[...c][0]:0,v=>{draft.items.forEach(i=>setP(i,v));paint()})};
+ const setP=(t,v)=>{if(v>1)t.ppl=v;else delete t.ppl};
  $('#panel').onclick=ev=>{
-  const st=ev.target.closest('.stp');if(st){const b=ev.target.closest('button');if(!b||b.disabled)return;const k=st.dataset.p,to=v=>Math.min(MAXP,Math.max(2,v+ +b.dataset.d));
-   if(k==='one')draft.ppl=to(draft.ppl);else if(k==='all'){pickN=to(pickN);draft.items.forEach(i=>{if(i.ppl>1)i.ppl=pickN})}else draft.items[+k].ppl=to(draft.items[+k].ppl);paint();return}
-  const so=ev.target.closest('[data-sp]');if(so){if(so.dataset.sp==='on')draft.ppl=2;else delete draft.ppl;paint();return}
-  const pk=ev.target.closest('[data-pick]');if(pk){const it=draft.items[+pk.dataset.pick];if(it.ppl>1)delete it.ppl;else it.ppl=pickN;paint();return}
+  if(ev.target.closest('#spOne button')){splitBox(itemsTitle(draft),amtNow(),draft.ppl||1,v=>{setP(draft,v);paint()});return}
   const fx=ev.target.closest('[data-fix]');if(fx){const sum=draft.items.reduce((t,i)=>t+(+i.price||0),0),df=Math.round((amtNow()-sum)*100)/100;
    if(fx.dataset.fix==='sum')setAmt(sum);else draft.items.push(gapItem(df,draft.kind));paint();return}
   if(ev.target.closest('#eImgB')){const c=$('#eChk');if(c.dataset.open)delete c.dataset.open;else c.dataset.open=1;paint();return}
   const x=ev.target.closest('.xdel');if(x){const [it]=draft.items.splice(+x.dataset.x,1);setAmt(amtNow()-(+(it&&it.price)||0));paint();return}
-  const c=ev.target.closest('.nw button');if(!c)return;const i=+c.closest('.nw').dataset.i,k=c.dataset.k,tgt=i<0?draft:draft.items[i];if(!tgt)return;
+  const c=ev.target.closest('.nw button');
+  if(!c){const row=ev.target.closest('[data-it]');if(row&&!inc()&&!ev.target.closest('.nw')){const it=draft.items[+row.dataset.it];splitBox(it.zh||it.name,+it.price||0,it.ppl||1,v=>{setP(it,v);paint()})}return}
+  const i=+c.closest('.nw').dataset.i,k=c.dataset.k,tgt=i<0?draft:draft.items[i];if(!tgt)return;
   tgt.kind=k;segSet(c.closest('.nw'),'k',k);paint();updatePeriod(draft)};
  paint();
  const collect=()=>{
@@ -1641,7 +1653,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1798668007';
+const APPV='1798668701';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
