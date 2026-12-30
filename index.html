@@ -569,9 +569,13 @@ function status(t){$('#status').innerHTML=t||''}
 /* ---------- storage ---------- */
 const LK='yipai-v1';
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');entries=j.entries||[];if(j.settings)settings=j.settings}catch(e){}}
+// one shop, one name: however it was said, printed or typed (家乐福, Carrefour Express, CARREFOUR MARKET…)
+const MERCANON=[[/carrefour|家乐福/i,'Carrefour']];
+function canonMer(e){const m=String(e.merchant||'').trim(),w=String(e.what||'').trim();
+ for(const [re,name] of MERCANON)if(re.test(m)||(!m&&re.test(w))){e.merchant=name;if(w&&(w===m||!w.replace(re,'').trim()))e.what=name;break}return e}
 function saveLocal(){try{localStorage.setItem(LK,JSON.stringify({entries,settings}))}catch(e){}}
 async function put(e){
- e.mt=Date.now();const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);if(e.wishId&&typeof wishes==='function'){const it=wishState().list.find(x=>x.w.id===e.wishId),mine=it?it.mine:0,w=wishes().find(x=>x.id===e.wishId);if(w&&!w.bought){w.bought=e.date;w.myPart=w.with?mine:(+e.amount||w.price);saveWishes()}else if(!w&&it){settings.extBought=Object.assign({},settings.extBought,{[e.wishId]:{d:e.date,part:mine}});saveLocal()}}if(i<0&&typeof poolWarn==='function')poolWarn(e);render();saveLocal();syncSoon();
+ canonMer(e);e.mt=Date.now();const i=entries.findIndex(x=>x.id===e.id);if(i>=0)entries[i]=e;else entries.push(e);if(e.wishId&&typeof wishes==='function'){const it=wishState().list.find(x=>x.w.id===e.wishId),mine=it?it.mine:0,w=wishes().find(x=>x.id===e.wishId);if(w&&!w.bought){w.bought=e.date;w.myPart=w.with?mine:(+e.amount||w.price);saveWishes()}else if(!w&&it){settings.extBought=Object.assign({},settings.extBought,{[e.wishId]:{d:e.date,part:mine}});saveLocal()}}if(i<0&&typeof poolWarn==='function')poolWarn(e);render();saveLocal();syncSoon();
 }
 async function del(id){
  entries=entries.filter(x=>x.id!==id);settings.dead=Object.assign({},settings.dead,{[id]:Date.now()});render();saveLocal();syncSoon();
@@ -596,7 +600,7 @@ function merge(remote){
  for(const k in remote.dead||{})dead[k]=Math.max(dead[k]||0,remote.dead[k]);
  const map=new Map();
  for(const e of [...(remote.entries||[]),...entries]){if(!e||!e.id)continue;const o=map.get(e.id);if(!o||itemT(e)>itemT(o))map.set(e.id,e)}
- entries=[...map.values()].filter(e=>!(dead[e.id]&&dead[e.id]>=itemT(e)));
+ entries=[...map.values()].filter(e=>!(dead[e.id]&&dead[e.id]>=itemT(e))).map(canonMer);
  const cut=Date.now()-90*864e5;for(const k in dead)if(dead[k]<cut)delete dead[k];
  settings.dead=dead;
  if(Array.isArray(remote.books)&&(remote.booksMt||0)>(settings.booksMt||0)){settings.books=remote.books;settings.booksMt=remote.booksMt}
@@ -1091,7 +1095,7 @@ function normalize(j,source){
   if(effKind(e)==='want'&&!e.per)e.per=(e.perAlt&&e.perAlt.want)||'mon'}
  if(!e.amount&&e.items.length)e.amount=Math.round(e.items.reduce((a,i)=>a+i.price,0)*100)/100;
  if(e.items.length){const df=Math.round((e.amount-e.items.reduce((a,i)=>a+i.price,0))*100)/100;if(Math.abs(df)>AMOUNT_EPS)e.items.push(gapItem(df,e.kind))}
- return e;
+ return canonMer(e);
 }
 function effKind(e){const it=(e.items||[]).filter(x=>x.kind);if(!it.length)return e.kind||'';let w=0,n=0;it.forEach(x=>{const p=Math.abs(+x.price||0)||1;if(x.kind==='want')w+=p;else n+=p});return w>n?'want':'need'}
 function perFor(e,k,cur){if(e.perAlt&&e.perAlt[k]!=null&&(k==='need'||e.perAlt[k]))return e.perAlt[k];if(k==='want')return(!cur||/^m(12|24|36)$/.test(cur))?'mon':cur;return cur}
@@ -1378,7 +1382,7 @@ $('#importBtn').onclick=()=>{
  $('#impGo').onclick=()=>{let arr;try{arr=JSON.parse($('#impTxt').value.trim())}catch(e){return toast('格式不对，请重新复制')}
   if(!Array.isArray(arr))return toast('格式不对，请重新复制');
   const have=new Set(entries.map(e=>e.id)),same=new Set(entries.map(e=>e.date+'|'+(+e.amount).toFixed(2)));let n=0,d=0;
-  arr.forEach(e=>{if(!e||!e.id||e.id==='_settings'||!e.date)return;const k=e.date+'|'+(+e.amount).toFixed(2);if(have.has(e.id)||same.has(k)){d++;return}e.mt=Date.now();entries.push(e);have.add(e.id);same.add(k);n++});
+  arr.forEach(e=>{if(!e||!e.id||e.id==='_settings'||!e.date)return;const k=e.date+'|'+(+e.amount).toFixed(2);if(have.has(e.id)||same.has(k)){d++;return}e.mt=Date.now();entries.push(canonMer(e));have.add(e.id);same.add(k);n++});
   saveLocal();syncSoon();closeSheet(false);render();toast('导入了 '+n+' 笔'+(d?'，跳过重复 '+d+' 笔':''))};
 };
 $('#exportBtn').onclick=()=>{navigator.clipboard.writeText(JSON.stringify(entries,null,1)).then(()=>toast('已复制')).catch(()=>toast('复制失败'))};
@@ -1622,7 +1626,7 @@ $('#gPages').addEventListener('scroll',()=>{clearTimeout(gSync.t);gSync.t=setTim
 $('#gNext').onclick=()=>{if(gIdx>=gN-1)return closeGuide();const pg=$('#gPages');pg.scrollTo({left:(gIdx+1)*pg.clientWidth,behavior:'smooth'})};
 $('#gSkip').onclick=closeGuide;
 /* ---------- boot ---------- */
-loadLocal();books();
+loadLocal();books();entries.forEach(canonMer);
 if(!settings.m1MonMig){entries.forEach(e=>{if(e.type!=='income'&&e.per==='m1'){e.per='mon';if(e.perAlt)e.perAlt={need:'mon',want:'mon'};e.mt=Date.now()}});settings.m1MonMig=1;saveLocal()}
 if(!settings.subMonMig){entries.forEach(e=>{if(e.type!=='income'&&e.category==='订阅'&&e.per==='m1'){e.per='mon';if(e.perAlt)e.perAlt={need:'mon',want:'mon'};e.mt=Date.now()}});settings.subMonMig=1;saveLocal()}
 if(!settings.d30Mig){entries.forEach(e=>{if(e.per==='d30'){e.per='mon';e.mt=Date.now()}});settings.d30Mig=1;saveLocal()}
@@ -1653,7 +1657,7 @@ setTimeout(settleCheck,1500);setInterval(settleCheck,60000);document.addEventLis
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&canSync()&&Date.now()-(settings.lastSync||0)>5000)sync()});
 $('#apiKey').onchange=()=>{settings.apiKey=$('#apiKey').value.trim();putSettings();toast(settings.apiKey?'已保存密钥':'已清除密钥');setupBanner()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-const APPV='1798668701';
+const APPV='1798669006';
 let swReg=null;if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{swReg=r}).catch(()=>{});
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();if(j.v&&j.v!==APPV&&!$('#sheet').classList.contains('on')){if(swReg)await swReg.update().catch(()=>{});location.reload()}}catch(e){}}
 checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
